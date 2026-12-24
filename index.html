@@ -212,6 +212,266 @@
       return raw;
     }
 
+    // ==================== ESTADO INICIAL Y USUARIOS ====================
+    const DEFAULT_USERS = [
+      { id: 'u1', name: 'Carlos Muñoz', role: 'Portón / Corrales', pin: '1111', modules: ['porton'] },
+      { id: 'u2', name: 'Juan Pérez', role: 'Oficina / Jefe Faena', pin: '2222', modules: ['porton', 'admin'] },
+      { id: 'u3', name: 'Pedro Soto', role: 'Corralero', pin: '3333', modules: ['porton'] },
+      { id: 'u4', name: 'Luis Díaz', role: 'Noqueo', pin: '4444', modules: ['porton'] },
+      { id: 'u5', name: 'Rodrigo (Tipificador)', role: 'Tipificador', pin: '5555', modules: ['porton'] },
+      { id: 'u6', name: 'Mario Rojas', role: 'Romana', pin: '6666', modules: ['porton'] }
+    ];
+
+    const DEFAULT_CLIENTS = [
+      { cliente: 'Carnes Rod Spa', marca: 'CR' },
+      { cliente: 'Gladys Lara Baez', marca: 'GLB' },
+      { cliente: 'Aves Ancestrales', marca: 'AA' },
+      { cliente: 'Sucesión Pedro Mieres', marca: 'SPM' }
+    ];
+
+    function defaultPortonDraft() {
+      return {
+        started: false,
+        date: nowDateStr(),
+        arrivalTime: nowTimeStr(),
+        client: '',
+        originType: 'Feria',
+        origin: '',
+        species: 'Bovino',
+        guide: '',
+        fma: '',
+        corral: '',
+        hembras: '',
+        novillos: '',
+        toros: '',
+        bueyes: '',
+        observations: ''
+      };
+    }
+
+    function createDefaultState() {
+      return {
+        demoMode: true,
+        theme: 'dark',
+        currentUser: null,
+        activeModule: 'porton',
+        users: DEFAULT_USERS,
+        clientsCatalog: DEFAULT_CLIENTS,
+        portonDraft: defaultPortonDraft(),
+        entries: [
+          {
+            id: 'e1',
+            date: nowDateStr(),
+            arrivalTime: '06:40',
+            client: 'Aves Ancestrales',
+            originType: 'Feria',
+            origin: 'Feria Tattersal',
+            species: 'Bovino',
+            guide: 'G-12345',
+            fma: 'FMA-12345678',
+            corral: 'C-4',
+            hembras: 3,
+            novillos: 2,
+            toros: 2,
+            bueyes: 0,
+            observations: ''
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let deferredInstallPrompt = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          ...createDefaultState(),
+          ...parsed,
+          portonDraft: { ...defaultPortonDraft(), ...(parsed.portonDraft || {}) },
+          users: Array.isArray(parsed.users) && parsed.users.length ? parsed.users : DEFAULT_USERS,
+          clientsCatalog: Array.isArray(parsed.clientsCatalog) && parsed.clientsCatalog.length ? parsed.clientsCatalog : DEFAULT_CLIENTS,
+          entries: Array.isArray(parsed.entries) ? parsed.entries : []
+        };
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignorar errores de cuota de almacenamiento
+      }
+    }
+
+    // ==================== NOTIFICACIONES (TOASTS) ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-600/95 border-emerald-400/50 text-white',
+        error: 'bg-rose-600/95 border-rose-400/50 text-white',
+        warning: 'bg-amber-500/95 border-amber-300/50 text-slate-950',
+        info: 'bg-slate-800/95 border-slate-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-bold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // ==================== TEMA, MODO DEMO Y PWA ====================
+    function applyTheme() {
+      const isLight = state.theme === 'light';
+      document.documentElement.classList.toggle('dark', !isLight);
+      document.body.classList.toggle('bg-slate-950', !isLight);
+      document.body.classList.toggle('text-slate-100', !isLight);
+      document.body.classList.toggle('bg-slate-100', isLight);
+      document.body.classList.toggle('text-slate-900', isLight);
+      const label = isLight ? 'Modo Oscuro' : 'Modo Claro';
+      const b1 = document.getElementById('theme-btn-text');
+      const b2 = document.getElementById('theme-btn-text-login');
+      if (b1) b1.textContent = label;
+      if (b2) b2.textContent = label;
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    }
+
+    function toggleDemoMode() {
+      state.demoMode = !state.demoMode;
+      saveState();
+      renderLoginScreen();
+      showToast(state.demoMode ? 'Modo Demo activado.' : 'Modo Producción activado: claves ocultas.', 'info');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; });
+        return;
+      }
+      showToast('En Android Chrome toca los 3 puntos (⋮) → "Instalar aplicación" o "Agregar a la pantalla principal".', 'info');
+    }
+
+    // ==================== AUTENTICACIÓN (LOGIN / LOGOUT) ====================
+    function renderLoginScreen() {
+      const modeBtn = document.getElementById('toggle-mode-btn');
+      const demoBox = document.getElementById('demo-quick-access');
+      const demoList = document.getElementById('demo-users-list');
+      if (modeBtn) {
+        modeBtn.textContent = state.demoMode
+          ? 'Modo Demo Activo — Cambiar a Modo Producción'
+          : 'Modo Producción Activo — Volver a Modo Demo';
+      }
+      if (demoBox) demoBox.classList.toggle('hidden', !state.demoMode);
+      if (demoList) {
+        demoList.innerHTML = state.users.map(u => `
+          <button type="button" onclick="quickLogin('${esc(u.pin)}')"
+            class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 transition text-left">
+            <div>
+              <div class="text-sm font-bold text-white">${esc(u.name)}</div>
+              <div class="text-[11px] text-slate-400">${esc(u.role)}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-mono text-xs font-bold">${esc(u.pin)}</span>
+          </button>
+        `).join('');
+      }
+    }
+
+    function loginWithPin(pin) {
+      const clean = String(pin || '').trim();
+      if (!clean) {
+        showToast('Ingresa tu clave única.', 'warning');
+        return;
+      }
+      const user = state.users.find(u => u.pin === clean);
+      if (!user) {
+        showToast('Clave incorrecta. Intenta nuevamente.', 'error');
+        return;
+      }
+      state.currentUser = user;
+      state.activeModule = (user.modules && user.modules[0]) || 'porton';
+      saveState();
+      const pinInput = document.getElementById('login-pin');
+      if (pinInput) pinInput.value = '';
+      showAppShell();
+      showToast(`Bienvenido, ${user.name}.`, 'success');
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      const pinInput = document.getElementById('login-pin');
+      loginWithPin(pinInput ? pinInput.value : '');
+    }
+
+    function quickLogin(pin) {
+      loginWithPin(pin);
+    }
+
+    function logout() {
+      state.currentUser = null;
+      saveState();
+      showLoginScreen();
+    }
+
+    function showLoginScreen() {
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('app-shell').classList.add('hidden');
+      renderLoginScreen();
+    }
+
+    function showAppShell() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      const u = state.currentUser;
+      document.getElementById('header-user-name').textContent = u ? u.name : '';
+      document.getElementById('header-user-role').textContent = u ? u.role : '';
+      renderNav();
+      renderActiveModule();
+    }
+
+    function renderNav() {
+      const nav = document.getElementById('module-nav');
+      if (!nav) return;
+      const mods = [
+        { id: 'porton', label: 'Portón / Corrales' }
+      ];
+      nav.innerHTML = mods.map(m => {
+        const active = state.activeModule === m.id;
+        return `
+          <button onclick="state.activeModule='${m.id}'; saveState(); renderNav(); renderActiveModule();"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${active ? 'bg-emerald-600 text-white shadow' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
+            ${esc(m.label)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderActiveModule() {
+      const main = document.getElementById('module-content');
+      if (!main) return;
+      main.innerHTML = renderPorton();
+    }
+
     function renderPorton() {
       const d = state.portonDraft || {};
       const totalAuto =
@@ -227,8 +487,9 @@
                 <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Cliente (Buscador)</label>
                 <input id="gClient" type="text" autocomplete="off" value="${esc(d.client)}"
                   onfocus="showClientSuggestions(this.value)"
+                  onclick="showClientSuggestions(this.value)"
                   oninput="this.value=this.value.toUpperCase(); state.portonDraft.client=this.value; showClientSuggestions(this.value);"
-                  onblur="setTimeout(() => hideClientSuggestions(), 180)"
+                  onblur="setTimeout(() => hideClientSuggestions(), 250)"
                   placeholder="EJ: CARNES ROD SPA"
                   class="input-upper w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
                 <div id="client-suggestions" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-slate-900 border border-emerald-500/50 rounded-xl shadow-2xl divide-y divide-slate-800"></div>
@@ -356,8 +617,8 @@
         box.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-400">Sin coincidencias en catálogo (puedes escribirlo o cargarlo en Oficina → Clientes · Marcas).</div>`;
       } else {
         box.innerHTML = list.map(c => `
-          <button type="button" onmousedown="selectClientSuggestion('${esc(c.cliente.toUpperCase())}')"
-            class="w-full text-left px-3.5 py-3 text-sm font-bold text-white hover:bg-emerald-600/20 transition">
+          <button type="button" onclick="selectClientSuggestion('${esc(c.cliente.toUpperCase())}')"
+            class="w-full text-left px-3.5 py-3 text-sm font-bold text-white hover:bg-emerald-600/20 active:bg-emerald-600/30 transition">
             ${esc(c.cliente.toUpperCase())}
           </button>
         `).join('');
@@ -387,6 +648,16 @@
       const el = document.getElementById('gTotalAuto');
       if (el) el.textContent = String(total);
     }
+
+    // ==================== INICIALIZACIÓN ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      if (state.currentUser) {
+        showAppShell();
+      } else {
+        showLoginScreen();
+      }
+    });
   </script>
 </body>
 </html>
