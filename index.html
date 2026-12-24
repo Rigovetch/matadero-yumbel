@@ -242,6 +242,11 @@
           { id: 'u5', name: 'Rodrigo (Tipificador)', role: 'TIPIFICADOR', roleLabel: 'Tipificador', pin: '5555', modules: ['tipificacion', 'pizarrita'] },
           { id: 'u6', name: 'Mario Rojas', role: 'ROMANA', roleLabel: 'Romana', pin: '6666', modules: ['romana', 'frio', 'pizarrita'] }
         ],
+        clientsCatalog: [
+          { cliente: 'Carnes Rod Spa', marca: 'ROD' },
+          { cliente: 'Gladys Lara Baez', marca: 'GLB' },
+          { cliente: 'Aves Ancestrales', marca: 'ANC' }
+        ],
         portonDraft: {
           started: false,
           date: nowDateStr(),
@@ -752,8 +757,11 @@
               </div>
               <div>
                 <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Cliente (Buscador)</label>
-                <input id="gClient" value="${esc(d.client)}" oninput="this.value=this.value.toUpperCase(); state.portonDraft.client=this.value;" placeholder="EJ: CARNES ROD SPA"
+                <input id="gClient" list="clientes-datalist" value="${esc(d.client)}" oninput="this.value=this.value.toUpperCase(); state.portonDraft.client=this.value;" placeholder="EJ: CARNES ROD SPA"
                   class="input-upper w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+                <datalist id="clientes-datalist">
+                  ${(state.clientsCatalog || []).map(c => `<option value="${esc(c.cliente.toUpperCase())}"></option>`).join('')}
+                </datalist>
               </div>
               <div>
                 <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Tipo de Origen</label>
@@ -950,6 +958,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="openUsersModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition">Operarios / Claves</button>
+              <button onclick="openClientsModal()" class="px-3.5 py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-500/40 text-xs font-bold text-emerald-300 transition">Clientes · Marcas (${(state.clientsCatalog || []).length})</button>
               <button onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl bg-red-950/60 hover:bg-red-900/60 border border-red-500/40 text-xs font-bold text-red-300 transition">Reiniciar Demo</button>
             </div>
           </div>
@@ -1183,6 +1192,80 @@
         saveState();
         showToast(`Clave actualizada para ${u.name}.`, 'success');
       }
+    }
+
+    function openClientsModal() {
+      const list = state.clientsCatalog || [];
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-white">Catálogo de Clientes y Marcas</h3>
+              <p class="text-xs text-slate-400">En Portón solo aparece el nombre del <strong>Cliente</strong>. La <strong>Marca</strong> se gestiona aquí en Oficina.</p>
+            </div>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-xs font-bold uppercase text-emerald-400">Importar masivo desde Excel / Google Sheets</label>
+            <textarea id="bulk-clients-input" rows="4" placeholder="Pega una fila por línea (ej: Juan Soto, JS)"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono focus:outline-none focus:border-emerald-500"></textarea>
+            <button onclick="importBulkClients()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+              + Agregar / Actualizar Listado
+            </button>
+          </div>
+
+          <div class="max-h-52 overflow-y-auto divide-y divide-slate-800 border border-slate-800 rounded-xl">
+            ${list.length === 0
+              ? '<div class="p-3 text-xs text-slate-500 text-center">Sin clientes cargados.</div>'
+              : list.map((c, idx) => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                  <span class="font-bold text-white truncate">${esc(c.cliente)}</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-mono font-bold">${esc(c.marca || '-')}</span>
+                    <button onclick="removeClientCatalog(${idx})" class="text-red-400 hover:text-red-300 font-bold">Quitar</button>
+                  </div>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    function importBulkClients() {
+      const raw = document.getElementById('bulk-clients-input')?.value || '';
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) {
+        showToast('Pega al menos una línea para importar.', 'warn');
+        return;
+      }
+      if (!Array.isArray(state.clientsCatalog)) state.clientsCatalog = [];
+      let added = 0;
+      lines.forEach(line => {
+        const parts = line.split(/[\t,;]+/).map(p => p.trim());
+        const cliente = toFormalText(parts[0] || '');
+        const marca = (parts[1] || '').toUpperCase();
+        if (!cliente) return;
+        const existing = state.clientsCatalog.find(c => c.cliente.toLowerCase() === cliente.toLowerCase());
+        if (existing) {
+          if (marca) existing.marca = marca;
+        } else {
+          state.clientsCatalog.push({ cliente, marca });
+          added++;
+        }
+      });
+      saveState();
+      showToast(`Listado actualizado (${added} nuevos clientes).`, 'success');
+      openClientsModal();
+      renderActiveModule();
+    }
+
+    function removeClientCatalog(idx) {
+      if (!Array.isArray(state.clientsCatalog)) return;
+      state.clientsCatalog.splice(idx, 1);
+      saveState();
+      openClientsModal();
+      renderActiveModule();
     }
 
     // ==================== MÓDULO 3: CORRALERO ====================
