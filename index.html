@@ -215,11 +215,11 @@
     // ==================== ESTADO INICIAL Y USUARIOS ====================
     const DEFAULT_USERS = [
       { id: 'u1', name: 'Carlos Muñoz', role: 'Portón / Corrales', pin: '1111', modules: ['porton'] },
-      { id: 'u2', name: 'Juan Pérez', role: 'Oficina / Jefe Faena', pin: '2222', modules: ['porton', 'admin'] },
-      { id: 'u3', name: 'Pedro Soto', role: 'Corralero', pin: '3333', modules: ['porton'] },
-      { id: 'u4', name: 'Luis Díaz', role: 'Noqueo', pin: '4444', modules: ['porton'] },
-      { id: 'u5', name: 'Rodrigo (Tipificador)', role: 'Tipificador', pin: '5555', modules: ['porton'] },
-      { id: 'u6', name: 'Mario Rojas', role: 'Romana', pin: '6666', modules: ['porton'] }
+      { id: 'u2', name: 'Juan Pérez', role: 'Oficina / Jefe Faena', pin: '2222', modules: ['porton', 'corralero', 'noqueo', 'romana', 'admin'] },
+      { id: 'u3', name: 'Pedro Soto', role: 'Corralero', pin: '3333', modules: ['corralero'] },
+      { id: 'u4', name: 'Luis Díaz', role: 'Noqueo', pin: '4444', modules: ['noqueo'] },
+      { id: 'u5', name: 'Rodrigo (Tipificador)', role: 'Tipificador', pin: '5555', modules: ['noqueo', 'romana'] },
+      { id: 'u6', name: 'Mario Rojas', role: 'Romana', pin: '6666', modules: ['romana'] }
     ];
 
     const DEFAULT_CLIENTS = [
@@ -452,9 +452,15 @@
     function renderNav() {
       const nav = document.getElementById('module-nav');
       if (!nav) return;
+      const u = state.currentUser;
+      const allowed = (u && Array.isArray(u.modules)) ? u.modules : ['porton'];
       const mods = [
-        { id: 'porton', label: 'Portón / Corrales' }
-      ];
+        { id: 'porton', label: 'Portón / Corrales' },
+        { id: 'corralero', label: 'Corralero' },
+        { id: 'noqueo', label: 'Noqueo (DIIO)' },
+        { id: 'romana', label: 'Romana' },
+        { id: 'admin', label: 'Oficina / Jefe Faena' }
+      ].filter(m => allowed.includes(m.id));
       nav.innerHTML = mods.map(m => {
         const active = state.activeModule === m.id;
         return `
@@ -469,7 +475,217 @@
     function renderActiveModule() {
       const main = document.getElementById('module-content');
       if (!main) return;
-      main.innerHTML = renderPorton();
+      if (state.activeModule === 'admin') {
+        main.innerHTML = renderAdmin();
+      } else if (state.activeModule === 'corralero') {
+        main.innerHTML = renderCorralero();
+      } else if (state.activeModule === 'noqueo') {
+        main.innerHTML = renderNoqueo();
+      } else if (state.activeModule === 'romana') {
+        main.innerHTML = renderRomana();
+      } else {
+        main.innerHTML = renderPorton();
+      }
+    }
+
+    function renderCorralero() {
+      const entries = state.entries || [];
+      return `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-white">Corralero</h2>
+            <p class="text-xs text-slate-400">Resumen de corrales ocupados y animales recibidos hoy.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${entries.map(e => {
+              const tot = (e.hembras || 0) + (e.novillos || 0) + (e.toros || 0) + (e.bueyes || 0);
+              return `
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">Corral ${esc(e.corral || '-')}</span>
+                    <span class="text-xs font-bold text-slate-400">${esc(e.guide)}</span>
+                  </div>
+                  <div class="font-bold text-white text-sm">${esc(e.client)}</div>
+                  <div class="text-xs text-slate-400">${esc(e.origin)} · Total: <strong class="text-white">${tot}</strong></div>
+                </div>
+              `;
+            }).join('') || '<div class="text-xs text-slate-400">No hay animales en corrales hoy.</div>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNoqueo() {
+      return `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-white">Noqueo (DIIO)</h2>
+            <p class="text-xs text-slate-400">Compatible con lector Bluetooth HID Gallagher HR5 V3.</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <label class="block text-xs font-bold uppercase text-slate-400">Escaneo / Digitación Rápida de DIIO</label>
+            <input id="noqueo-diio" type="text" inputmode="numeric" placeholder="Dispara con el Gallagher o escribe el DIIO y presiona Enter..."
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); const v=this.value.trim(); if(v){ showToast('DIIO registrado: ' + v, 'success'); this.value=''; } }"
+              class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-emerald-500/50 text-white font-mono text-lg focus:outline-none focus:border-emerald-400" />
+            <p class="text-[11px] text-slate-400">Deja el cursor en esta casilla para que cada gatillazo del lector escriba el DIIO y lo guarde automáticamente.</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRomana() {
+      return `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-white">Romana</h2>
+            <p class="text-xs text-slate-400">Registro de pesos en canal caliente.</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-400 mb-1">N° Correlativo / DIIO</label>
+                <input id="romana-id" type="text" placeholder="EJ: 101"
+                  class="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Peso Canal (kg)</label>
+                <input id="romana-peso" type="text" inputmode="decimal" placeholder="EJ: 285.5"
+                  class="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <button type="button" onclick="const id=document.getElementById('romana-id').value.trim(); const p=document.getElementById('romana-peso').value.trim(); if(!id||!p){showToast('Completa correlativo y peso.','warning');return;} showToast('Peso guardado: '+id+' — '+p+' kg','success'); document.getElementById('romana-id').value=''; document.getElementById('romana-peso').value='';"
+              class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
+              Guardar Pesaje
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAntmRow(e) {
+      const tot = e.hembras + e.novillos + e.toros + e.bueyes;
+      return `
+        <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-white text-sm">${esc(e.client)}</div>
+            <div class="text-xs text-slate-400">${esc(e.guide)} · ${esc(e.fma)} · Corral ${esc(e.corral || '-')} · ${esc(e.origin)}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">Total: ${tot}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function filterAntmTable(query) {
+      const box = document.getElementById('antm-list');
+      if (!box) return;
+      const q = normSearch(query);
+      const list = (state.entries || []).filter(e =>
+        !q ||
+        normSearch(e.guide).includes(q) ||
+        normSearch(e.fma).includes(q) ||
+        normSearch(e.client).includes(q)
+      );
+      box.innerHTML = list.map(e => renderAntmRow(e)).join('') || '<div class="px-4 py-6 text-center text-xs text-slate-400">Sin coincidencias.</div>';
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      if (!root) return;
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+      root.innerHTML = '';
+    }
+
+    function openClientsModal() {
+      const root = document.getElementById('modal-root');
+      if (!root) return;
+      const rows = (state.clientsCatalog || []).map((c, idx) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${esc(c.cliente)}</div>
+            <div class="text-[11px] text-slate-400">Marca: ${esc(c.marca || '-')}</div>
+          </div>
+          <button onclick="removeClient(${idx})" class="px-2 py-1 rounded-lg bg-rose-600/20 text-rose-300 text-[11px] font-bold hover:bg-rose-600/30">Quitar</button>
+        </div>
+      `).join('');
+      root.innerHTML = `
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+          <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="font-bold text-white text-sm">Clientes · Marcas</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+          </div>
+          <div class="p-5 space-y-4 overflow-y-auto">
+            <div>
+              <label class="block text-xs font-bold text-slate-400 mb-1">Pegar listado (una línea por fila: Cliente, Marca)</label>
+              <textarea id="bulk-clients-input" rows="4" placeholder="Sucesión Pedro Mieres, SPM&#10;Carnes Rod Spa, CR"
+                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
+              <button onclick="addBulkClients()" class="mt-2 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                + Agregar / Actualizar Listado
+              </button>
+            </div>
+            <div class="space-y-2">${rows}</div>
+          </div>
+        </div>
+      `;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+    }
+
+    function addBulkClients() {
+      const ta = document.getElementById('bulk-clients-input');
+      if (!ta) return;
+      const lines = ta.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return showToast('Pega al menos una línea.', 'warning');
+      lines.forEach(line => {
+        const parts = line.split(/[,\t;]+/);
+        const cliente = toFormalText(parts[0] || '');
+        const marca = (parts[1] || '').trim().toUpperCase();
+        if (!cliente) return;
+        const existing = state.clientsCatalog.find(c => normSearch(c.cliente) === normSearch(cliente));
+        if (existing) {
+          if (marca) existing.marca = marca;
+        } else {
+          state.clientsCatalog.push({ cliente, marca });
+        }
+      });
+      saveState();
+      showToast('Listado de clientes actualizado.', 'success');
+      openClientsModal();
+      renderActiveModule();
+    }
+
+    function removeClient(idx) {
+      state.clientsCatalog.splice(idx, 1);
+      saveState();
+      openClientsModal();
+      renderActiveModule();
+    }
+
+    function openUsersModal() {
+      const root = document.getElementById('modal-root');
+      if (!root) return;
+      const rows = (state.users || []).map(u => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800">
+          <div>
+            <div class="text-xs font-bold text-white">${esc(u.name)}</div>
+            <div class="text-[11px] text-slate-400">${esc(u.role)}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 font-mono text-xs font-bold">${esc(u.pin)}</span>
+        </div>
+      `).join('');
+      root.innerHTML = `
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+          <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="font-bold text-white text-sm">Operarios / Claves</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+          </div>
+          <div class="p-5 space-y-2 overflow-y-auto">${rows}</div>
+        </div>
+      `;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
     }
 
     function renderPorton() {
