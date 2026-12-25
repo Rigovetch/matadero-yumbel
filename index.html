@@ -1140,6 +1140,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="openCatalogModal('operators')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white cursor-pointer">Operarios / Claves</button>
+              <button onclick="openClientsManagerModal()" class="px-3.5 py-2 rounded-xl bg-emerald-700/80 hover:bg-emerald-600 border border-emerald-500/50 text-xs font-bold text-white cursor-pointer">Clientes / Direcciones</button>
               <button onclick="openCatalogModal('brands')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white cursor-pointer">Cliente ↔ Marca</button>
               <button onclick="confirmResetDemo()" class="px-3.5 py-2 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-800 text-xs font-bold text-red-300 cursor-pointer">Reiniciar Demo</button>
             </div>
@@ -1719,6 +1720,152 @@
       renderActiveModule();
     }
 
+    let editingClientId = null;
+    function openClientsManagerModal(searchQuery = '') {
+      const q = normSearch(searchQuery);
+      const list = state.clients
+        .filter(c => !q || normSearch(`${c.name} ${c.rut || ''} ${c.rup || ''} ${c.address || ''}`).includes(q))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const editing = editingClientId ? state.clients.find(c => c.id === editingClientId) : null;
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <h3 class="text-lg font-black text-white">Clientes &amp; Direcciones (${state.clients.length})</h3>
+              <p class="text-xs text-slate-400">Agrega clientes nuevos o edita los existentes con RUT, RUP, dirección y distancia (km) para el orden de despacho.</p>
+            </div>
+            <button onclick="editingClientId = null; closeModal()" class="text-slate-400 hover:text-white font-bold text-xl cursor-pointer">&times;</button>
+          </div>
+
+          <div class="bg-slate-950 border border-emerald-500/40 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-black uppercase text-emerald-400">${editing ? 'Editando Cliente' : '+ Nuevo Cliente'}</div>
+              ${editing ? `<button onclick="editingClientId = null; openClientsManagerModal(document.getElementById('cliSearch')?.value || '')" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer">Cancelar edición</button>` : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="sm:col-span-2">
+                <label class="block text-slate-400 font-bold uppercase mb-1">Nombre / Razón Social *</label>
+                <input id="cliName" value="${esc(editing?.name || '')}" placeholder="Ej: Comercial Hernández SpA" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold" />
+              </div>
+              <div>
+                <label class="block text-slate-400 font-bold uppercase mb-1">RUT</label>
+                <input id="cliRut" value="${esc(editing?.rut || '')}" placeholder="Ej: 76.123.456-7" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-slate-400 font-bold uppercase mb-1">RUP (si corresponde)</label>
+                <input id="cliRup" value="${esc(editing?.rup || '')}" placeholder="Ej: 08.3.03.1290" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-slate-400 font-bold uppercase mb-1">Dirección de Entrega</label>
+                <input id="cliAddress" value="${esc(editing?.address || editing?.notes || '')}" placeholder="Ej: Av. Principal 123, Los Ángeles" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+              </div>
+              <div>
+                <label class="block text-slate-400 font-bold uppercase mb-1">Distancia (km)</label>
+                <input id="cliDist" type="number" min="0" step="1" value="${esc(editing?.distanceKm ?? '')}" placeholder="Ej: 45" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-slate-400 font-bold uppercase mb-1">Ruta / Prioridad Despacho</label>
+                <select id="cliRoute" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold">
+                  <option value="lejos" ${editing?.defaultRoute === 'lejos' ? 'selected' : ''}>Lejos (1° / Cámara Nueva)</option>
+                  <option value="cerca" ${(!editing || editing?.defaultRoute === 'cerca') ? 'selected' : ''}>Cerca (Cámara Vieja)</option>
+                  <option value="propio" ${editing?.defaultRoute === 'propio' ? 'selected' : ''}>Retiro Propio (Cámara Chica)</option>
+                </select>
+              </div>
+            </div>
+            <button onclick="saveClientFromModal()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">
+              ${editing ? 'Guardar Cambios del Cliente' : 'Agregar Cliente'}
+            </button>
+          </div>
+
+          <div>
+            <input id="cliSearch" type="text" value="${esc(searchQuery)}" oninput="openClientsManagerModal(this.value)" placeholder="Buscar cliente por nombre, RUT, RUP o dirección..."
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div class="max-h-60 overflow-y-auto divide-y divide-slate-800 border border-slate-800 rounded-xl">
+            ${list.map(c => {
+              const dir = c.address || c.notes || '';
+              return `
+                <div class="px-3 py-2.5 flex items-center justify-between gap-2 text-xs bg-slate-950/60 hover:bg-slate-800/50">
+                  <div class="min-w-0">
+                    <div class="font-bold text-white truncate">${esc(c.name)}</div>
+                    <div class="text-[11px] text-slate-400 truncate">
+                      ${c.rut ? `RUT: ${esc(c.rut)} · ` : ''}RUP: ${esc(c.rup || 'S/R')} · ${dir ? esc(dir) : '<span class="text-amber-400 font-semibold">Sin dirección</span>'}${c.distanceKm ? ` · ${c.distanceKm} km` : ''}
+                    </div>
+                  </div>
+                  <button onclick="editingClientId = '${c.id}'; openClientsManagerModal(document.getElementById('cliSearch')?.value || '')"
+                    class="px-2.5 py-1.5 rounded-lg bg-blue-600/80 hover:bg-blue-500 text-white text-[11px] font-bold shrink-0 cursor-pointer">
+                    Editar
+                  </button>
+                </div>
+              `;
+            }).join('') || '<div class="p-4 text-xs text-slate-500 text-center">No se encontraron clientes.</div>'}
+          </div>
+        </div>
+      `);
+      setTimeout(() => {
+        const s = document.getElementById('cliSearch');
+        if (s && searchQuery) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+      }, 20);
+    }
+
+    function saveClientFromModal() {
+      const name = toFormalText(document.getElementById('cliName').value);
+      const rut = document.getElementById('cliRut').value.trim().toUpperCase();
+      const rup = document.getElementById('cliRup').value.trim();
+      const address = document.getElementById('cliAddress').value.trim();
+      const distRaw = document.getElementById('cliDist').value.trim();
+      const distanceKm = distRaw === '' ? null : (Number(distRaw) || 0);
+      const defaultRoute = document.getElementById('cliRoute').value;
+
+      if (!name) {
+        showToast('Ingresa el Nombre o Razón Social del cliente.', 'error');
+        return;
+      }
+
+      if (editingClientId) {
+        const c = state.clients.find(x => x.id === editingClientId);
+        if (c) {
+          c.name = name;
+          c.rut = rut;
+          c.rup = rup || 'Pendiente';
+          c.address = address;
+          c.notes = address;
+          c.distanceKm = distanceKm;
+          c.defaultRoute = defaultRoute;
+          logAudit('CLIENTE_EDITADO', `${name} · Dir: ${address || 'S/D'} · ${distanceKm ?? '-'} km`, true);
+          showToast(`Cliente "${name}" actualizado.`, 'success');
+        }
+        editingClientId = null;
+      } else {
+        const newClient = {
+          id: 'c' + Date.now(),
+          name,
+          rut,
+          rup: rup || 'Pendiente',
+          address,
+          notes: address,
+          distanceKm,
+          defaultRoute
+        };
+        state.clients.push(newClient);
+        logAudit('CLIENTE_CREADO', `${name} · RUT: ${rut || 'S/R'} · Dir: ${address || 'S/D'}`, true);
+        showToast(`Cliente "${name}" creado.`, 'success');
+      }
+      saveState();
+      enqueueAndSync('CLIENTE', {
+        cliente: name,
+        rut,
+        rup: rup || '',
+        direccion: address,
+        distanciaKm: distanceKm ?? '',
+        prioridad: defaultRoute
+      });
+      openClientsManagerModal(document.getElementById('cliSearch')?.value || '');
+      renderActiveModule();
+    }
+
     function openCatalogModal(type) {
       if (type === 'operators') {
         openModal(`
@@ -2052,6 +2199,18 @@
         if (isOut) logAudit('FUERA_DE_ORDEN', `Canal #${corr} · DIIO ${diio} fuera de secuencia.`);
         else logAudit('LECTURA_DIIO', `Canal #${corr} · DIIO ${diio}`);
         saveState();
+        enqueueAndSync('FAENA', {
+          correlativo: corr,
+          diio,
+          cliente: nextExpected?.clientName || '',
+          marca: nextExpected?.brandCode || '',
+          categoria: '',
+          edad: '',
+          peso1: '',
+          peso2: '',
+          camara: '',
+          muestra: found.samplingAlert ? 'PENDIENTE' : 'NO'
+        });
         renderActiveModule();
         if (found.samplingAlert) showToast(`Canal #${corr}: TOMAR MUESTRA (Brucelosis).`, 'warning');
         else if (isOut) showToast(`Canal #${corr}: Fuera de orden / Revisar en oficina.`, 'warning');
@@ -2065,6 +2224,18 @@
         });
         logAudit('DIIO_NO_LISTADO', `Canal #${corr} · DIIO ${diio} no estaba en ANTM.`);
         saveState();
+        enqueueAndSync('FAENA', {
+          correlativo: corr,
+          diio,
+          cliente: nextExpected?.clientName || '',
+          marca: nextExpected?.brandCode || '',
+          categoria: 'NO_LISTADO',
+          edad: '',
+          peso1: '',
+          peso2: '',
+          camara: '',
+          muestra: 'NO'
+        });
         renderActiveModule();
         showToast(`DIIO ${diio} no listado. Ingresado como Canal #${corr} (Revisar en oficina).`, 'warning');
       }
@@ -2296,6 +2467,18 @@
       a.weight1 = w1; a.weight2 = w2; a.chamber = ch;
       logAudit('PESAJE_ROMANA', `Canal #${a.correlativo} -> ${(w1+w2).toFixed(1)} kg (${ch})`);
       saveState();
+      const gEntry = state.gateEntries.find(x => x.id === a.entryId);
+      enqueueAndSync('PESAJE', {
+        fecha: gEntry?.date || getTodayISO(),
+        especie: gEntry?.species || 'Bovino',
+        correlativo: a.correlativo,
+        marca: gEntry?.brandCode || '',
+        peso1: w1,
+        peso2: w2,
+        total: w1 + w2,
+        camara: ch,
+        diio: a.diio || ''
+      });
       renderActiveModule();
       showToast(`Luz verde activada para Canal #${a.correlativo}.`, 'success');
     }
@@ -2403,7 +2586,29 @@
         c.checkedBy = currentUser.name;
         logAudit('TEMP_CAMARA', `${c.name} -> ${c.temp} °C`);
         saveState();
+        enqueueAndSync('FRIO', {
+          camara: c.name,
+          temperatura: c.temp,
+          estado: (c.temp >= 0 && c.temp <= 4) ? 'OK' : 'FUERA_RANGO',
+          hora: c.lastCheck
+        });
         renderActiveModule();
+      }
+    }
+
+    function toggleDispatch(clientId, field, checked) {
+      const dc = state.dispatchChecklists.find(x => x.clientId === clientId);
+      if (dc) {
+        dc[field] = checked;
+        saveState();
+        const cl = state.clients.find(x => x.id === clientId);
+        enqueueAndSync('DESPACHO', {
+          cliente: cl?.name || clientId,
+          camara: dc.chamberName || '',
+          factura: dc.factura ? 'SI' : 'NO',
+          sag: dc.sag ? 'SI' : 'NO',
+          certificado: dc.certificado ? 'SI' : 'NO'
+        });
       }
     }
 
