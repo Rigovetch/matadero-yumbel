@@ -1762,7 +1762,13 @@
               </div>
               <div>
                 <label class="block text-slate-400 font-bold uppercase mb-1">Distancia (km)</label>
-                <input id="cliDist" type="number" min="0" step="1" value="${esc(editing?.distanceKm ?? '')}" placeholder="Ej: 45" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono" />
+                <div class="flex gap-1.5">
+                  <input id="cliDist" type="number" min="0" step="1" value="${esc(editing?.distanceKm ?? '')}" placeholder="Ej: 45" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono" />
+                  <button type="button" onclick="autoCalculateClientDistance()" title="Calcular distancia automática desde Matadero Yumbel"
+                    class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold shrink-0 cursor-pointer">
+                    Auto km
+                  </button>
+                </div>
               </div>
               <div>
                 <label class="block text-slate-400 font-bold uppercase mb-1">Ruta / Prioridad Despacho</label>
@@ -1864,6 +1870,61 @@
       });
       openClientsManagerModal(document.getElementById('cliSearch')?.value || '');
       renderActiveModule();
+    }
+
+    async function autoCalculateClientDistance() {
+      const addrEl = document.getElementById('cliAddress');
+      const distEl = document.getElementById('cliDist');
+      const routeEl = document.getElementById('cliRoute');
+      const rawAddr = (addrEl ? addrEl.value : '').trim();
+      if (!rawAddr) {
+        showToast('Primero escribe la Dirección de Entrega del cliente.', 'warning');
+        return;
+      }
+      showToast('Calculando distancia desde Matadero Yumbel...', 'info');
+      try {
+        const q = encodeURIComponent(`${rawAddr}, Chile`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || !data.length) {
+          showToast('No se encontró esa dirección. Prueba agregando la comuna (ej: Los Ángeles, Chile).', 'warning');
+          return;
+        }
+        // Coordenadas base: Calle Bernardo O'Higgins 25, Yumbel, Región del Biobío
+        let lat1 = -37.0947, lon1 = -72.5594;
+        if (!window._mataderoCoords) {
+          try {
+            const originRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent("Calle Bernardo O'Higgins 25, Yumbel, Región del Biobío, Chile")}`);
+            if (originRes.ok) {
+              const originData = await originRes.json();
+              if (originData && originData.length) {
+                window._mataderoCoords = { lat: parseFloat(originData[0].lat), lon: parseFloat(originData[0].lon) };
+              }
+            }
+          } catch (_) {}
+        }
+        if (window._mataderoCoords) {
+          lat1 = window._mataderoCoords.lat;
+          lon1 = window._mataderoCoords.lon;
+        }
+        const lat2 = parseFloat(data[0].lat), lon2 = parseFloat(data[0].lon);
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon / 2) ** 2;
+        const straightKm = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const estRoadKm = Math.max(1, Math.round(straightKm * 1.25));
+        if (distEl) distEl.value = estRoadKm;
+        if (routeEl && routeEl.value !== 'propio') {
+          routeEl.value = estRoadKm >= 40 ? 'lejos' : 'cerca';
+        }
+        showToast(`Distancia estimada: ${estRoadKm} km desde Yumbel.`, 'success');
+      } catch (e) {
+        showToast('No se pudo calcular la distancia automáticamente. Ingrésala manualmente.', 'error');
+      }
     }
 
     function openCatalogModal(type) {
@@ -2609,14 +2670,6 @@
           sag: dc.sag ? 'SI' : 'NO',
           certificado: dc.certificado ? 'SI' : 'NO'
         });
-      }
-    }
-
-    function toggleDispatch(clientId, field, checked) {
-      const dc = state.dispatchChecklists.find(x => x.clientId === clientId);
-      if (dc) {
-        dc[field] = checked;
-        saveState();
       }
     }
 
