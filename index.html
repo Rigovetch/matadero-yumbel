@@ -1175,6 +1175,9 @@
               <button onclick="saveSyncConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
                 Guardar Configuración
               </button>
+              <button onclick="syncClientsFromSheets()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold cursor-pointer">
+                Cargar Clientes / Marcas (Sheets)
+              </button>
               <button onclick="testSyncPing()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer">
                 Probar Envío (Bitácora)
               </button>
@@ -1446,13 +1449,77 @@
       renderActiveModule();
     }
 
-    function updateOrderPriority(entryId, val) {
-      const g = state.gateEntries.find(x => x.id === entryId);
-      if (g) {
-        g.orderPriority = Number(val) || 1;
-        logAudit('ORDEN_FAENA', `${g.clientName} -> prioridad ${g.orderPriority}`);
+    async function syncClientsFromSheets() {
+      saveSyncConfig();
+      const baseUrl = state.syncConfig.webAppUrl.trim();
+      if (!baseUrl) {
+        showToast('Pega primero tu Web App URL (/exec) en Configuración.', 'warning');
+        return;
+      }
+      showToast('Descargando clientes y marcas desde BD_Clientes_Rutas...', 'info');
+      try {
+        const sep = baseUrl.includes('?') ? '&' : '?';
+        const url = `${baseUrl}${sep}action=getClients&token=${encodeURIComponent(state.syncConfig.token || '')}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.clients || data.rows || []);
+        if (!rows.length) {
+          showToast('La planilla no devolvió filas de clientes. Verifica la función doGet en Apps Script.', 'warning');
+          return;
+        }
+        const clientsMap = new Map();
+        const brandsMap = new Map();
+        const linksSet = new Set();
+
+        rows.forEach((r, idx) => {
+          const rawName = r.CLIENTE || r.cliente || r.name || '';
+          const name = toFormalText(rawName);
+          if (!name) return;
+          const brandCode = String(r.MARCA || r.marca || r.brand || '').trim().toUpperCase();
+          const rup = String(r.RUP || r.rup || 'Pendiente').trim();
+          const dist = Number(r.DISTANCIA_KM || r.distancia || 0);
+          const defaultRoute = dist >= 40 ? 'lejos' : 'cerca';
+
+          const cKey = name.toLowerCase();
+          if (!clientsMap.has(cKey)) {
+            clientsMap.set(cKey, {
+              id: 'c_sh_' + (clientsMap.size + 1),
+              name,
+              rup: rup || 'Pendiente',
+              defaultRoute,
+              notes: String(r.DIRECCION_ENTREGA || r.direccion || '').trim()
+            });
+          }
+          const cObj = clientsMap.get(cKey);
+
+          if (brandCode) {
+            if (!brandsMap.has(brandCode)) {
+              brandsMap.set(brandCode, {
+                id: 'b_sh_' + (brandsMap.size + 1),
+                code: brandCode,
+                name: 'Marca ' + brandCode
+              });
+            }
+            const bObj = brandsMap.get(brandCode);
+            linksSet.add(`${cObj.id}::${bObj.id}`);
+          }
+        });
+
+        state.clients = Array.from(clientsMap.values());
+        state.brands = Array.from(brandsMap.values());
+        state.clientBrands = Array.from(linksSet).map(k => {
+          const [clientId, brandId] = k.split('::');
+          return { clientId, brandId };
+        });
+
+        logAudit('SYNC_CLIENTES', `${state.clients.length} cliente(s) y ${state.brands.length} marca(s) cargados desde BD_Clientes_Rutas.`);
         saveState();
         renderActiveModule();
+        showToast(`Listo: ${state.clients.length} cliente(s) y ${state.brands.length} marca(s) cargados.`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo leer la planilla. Asegúrate de agregar doGet() en Apps Script y volver a implementar.', 'error');
       }
     }
 
