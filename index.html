@@ -212,8 +212,14 @@
     // Auto-guión para Guía, FMA y Corral
     function formatGuideInput(v) {
       const raw = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!raw) return '';
+      if (/^\d+$/.test(raw)) return `G-${raw}`;
       const m = raw.match(/^([A-Z]+)(\d*)$/);
       return (m && m[2]) ? `${m[1]}-${m[2]}` : raw;
+    }
+    // Devuelve solo el número (sin prefijo ni guión) para tablas/informes de oficina
+    function onlyNumber(v) {
+      return String(v || '').replace(/\D/g, '');
     }
     function formatFmaInput(v) {
       const raw = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -602,19 +608,30 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
           const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(660, ctx.currentTime);
-          osc.frequency.setValueAtTime(880, ctx.currentTime + 0.14);
-          gain.gain.setValueAtTime(0.18, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.46);
+          // Sirena industrial fuerte y molesta (3 ráfagas de doble tono en onda cuadrada)
+          const tones = [
+            { t: 0.00, f: 1200, d: 0.22 },
+            { t: 0.23, f: 850,  d: 0.22 },
+            { t: 0.50, f: 1250, d: 0.22 },
+            { t: 0.73, f: 850,  d: 0.22 },
+            { t: 1.00, f: 1300, d: 0.28 },
+            { t: 1.30, f: 820,  d: 0.35 }
+          ];
+          tones.forEach(note => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(note.f, ctx.currentTime + note.t);
+            gain.gain.setValueAtTime(0.95, ctx.currentTime + note.t);
+            gain.gain.setValueAtTime(0.95, ctx.currentTime + note.t + note.d - 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + note.t + note.d);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + note.t);
+            osc.stop(ctx.currentTime + note.t + note.d);
+          });
         }
-        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        if (navigator.vibrate) navigator.vibrate([400, 120, 400, 120, 500]);
       } catch (e) {}
     }
 
@@ -688,7 +705,7 @@
       document.getElementById('appShell').classList.remove('hidden');
       document.getElementById('currentUserName').textContent = op.name;
       document.getElementById('currentUserRole').textContent = op.role;
-      activeModule = op.modules[0] || 'pizarra';
+      activeModule = op.modules.includes('admin') ? 'admin' : (op.modules[0] || 'pizarra');
       renderNav();
       updateSyncBadge();
       updateFlowBadge();
@@ -987,10 +1004,11 @@
       const q = normSearch(query);
       const list = state.clients.filter(c => !q || normSearch(c.name).includes(q));
       if (!list.length) {
-        box.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-400">Sin coincidencias (puedes escribirlo o cargarlo en Oficina → Cliente ↔ Marca).</div>`;
+        box.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-400">Cliente nuevo: se creará automáticamente al guardar el registro.</div>`;
       } else {
         box.innerHTML = list.map(c => `
-          <button type="button" onclick="selectClientSuggestion('${esc(c.name.toUpperCase())}')"
+          <button type="button" onmousedown="event.preventDefault(); selectClientSuggestion('${esc(c.name.toUpperCase())}')"
+            onclick="selectClientSuggestion('${esc(c.name.toUpperCase())}')"
             class="w-full text-left px-3.5 py-3 text-sm font-bold text-white hover:bg-emerald-600/20 active:bg-emerald-600/30 transition cursor-pointer">
             ${esc(c.name.toUpperCase())}
           </button>
@@ -1238,6 +1256,49 @@
             </div>
           </div>
 
+          <!-- DIGITACIÓN RÁPIDA DE DIIOs DESDE FMA (OFICINA 8 AM) -->
+          <div class="bg-slate-900 border-2 border-blue-500/40 rounded-2xl p-5 space-y-4 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-white">Ingreso Manual de DIIO desde FMA (Oficina)</h3>
+                <p class="text-xs text-slate-400">Selecciona al cliente/guía y digita los aretes del FMA uno por uno (con <strong>Enter</strong> rápido) para cuadrar contra el portón.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div class="md:col-span-4">
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Cliente / Guía / FMA</label>
+                <select id="quickDiioEntry" onchange="updateQuickDiioHint()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-bold focus:outline-none focus:border-blue-500">
+                  ${state.gateEntries.map(g => {
+                    const cnt = state.animals.filter(a => a.entryId === g.id).length;
+                    return `<option value="${g.id}">${esc(g.clientName)} — G:${esc(onlyNumber(g.guideNumber))} / FMA:${esc(onlyNumber(g.fmaNumber))} (${cnt}/${g.total})</option>`;
+                  }).join('')}
+                </select>
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">N° DIIO (FMA)</label>
+                <input id="quickDiioCode" type="text" placeholder="Ej: 14001008" onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickDiioFromPanel();}"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono font-bold focus:outline-none focus:border-blue-500" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Color / Seña</label>
+                <input id="quickDiioColor" type="text" placeholder="Ej: Bayo" onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickDiioFromPanel();}"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:border-blue-500" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Sexo</label>
+                <select id="quickDiioSex" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-semibold">
+                  <option>Hembra</option><option>Novillo</option><option>Toro</option><option>Buey</option>
+                </select>
+              </div>
+              <div class="md:col-span-1">
+                <button onclick="addQuickDiioFromPanel()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">
+                  +
+                </button>
+              </div>
+            </div>
+            <div id="quickDiioHint" class="text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2"></div>
+          </div>
+
           <!-- ANTM Automático -->
           <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1266,15 +1327,16 @@
                   ${[...state.gateEntries].sort((a,b) => a.orderPriority - b.orderPriority).map(g => {
                     const countDiio = state.animals.filter(a => a.entryId === g.id).length;
                     const match = countDiio === g.total;
+                    const statusLabel = match ? 'CUADRA' : (countDiio < g.total ? 'FALTAN DIIO' : 'SOBRAN / GUÍA');
                     return `
                       <tr class="hover:bg-slate-800/40" data-search="${esc(normSearch(g.guideNumber + ' ' + g.fmaNumber + ' ' + g.clientName))}">
                         <td class="px-4 py-3"><input type="number" min="1" value="${g.orderPriority}" onchange="updateOrderPriority('${g.id}', this.value)" class="w-16 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-center font-black text-white" /></td>
                         <td class="px-4 py-3"><div class="font-bold text-white">${esc(g.clientName)}</div><div class="text-xs font-mono text-emerald-400">Marca: ${esc(g.brandCode || 'S/M')}</div></td>
                         <td class="px-4 py-3 font-bold text-white">${esc(g.corralNumber)}</td>
-                        <td class="px-4 py-3 text-xs text-slate-300"><div>${esc(g.originType)}: ${esc(g.originName)}</div><div class="font-mono text-slate-400">${esc(g.guideNumber)} / ${esc(g.fmaNumber)}</div></td>
+                        <td class="px-4 py-3 text-xs text-slate-300"><div>${esc(g.originType)}: ${esc(g.originName)}</div><div class="font-mono text-slate-400">${esc(onlyNumber(g.guideNumber))} / ${esc(onlyNumber(g.fmaNumber))}</div></td>
                         <td class="px-4 py-3 text-center font-black text-white">${countDiio}</td>
                         <td class="px-4 py-3 text-center font-black text-white">${g.total}</td>
-                        <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${match ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'}">${match ? 'CUADRA' : 'DESCUADRE'}</span></td>
+                        <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${match ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'}">${statusLabel}</span></td>
                         <td class="px-4 py-3"><button onclick="openAddDiioModal('${g.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer">Cargar DIIO / Color</button></td>
                       </tr>
                     `;
@@ -1317,6 +1379,51 @@
           </div>
         </div>
       `;
+      updateQuickDiioHint();
+    }
+
+    function updateQuickDiioHint() {
+      const sel = document.getElementById('quickDiioEntry');
+      const hint = document.getElementById('quickDiioHint');
+      if (!sel || !hint) return;
+      const g = state.gateEntries.find(x => x.id === sel.value);
+      if (!g) { hint.textContent = ''; return; }
+      const cnt = state.animals.filter(a => a.entryId === g.id).length;
+      const diff = cnt - g.total;
+      const diffTxt = diff === 0
+        ? '<span class="text-emerald-400 font-bold">CUADRA</span>'
+        : (diff < 0
+            ? `<span class="text-amber-300 font-bold">Faltan ${Math.abs(diff)} DIIO(s)</span>`
+            : `<span class="text-red-400 font-bold">Sobran ${diff} DIIO(s) (posible guía perdida)</span>`);
+      hint.innerHTML = `Portón anotó: <strong class="text-white">${g.total}</strong> (Hembras: ${g.hembras} · Novillos: ${g.novillos} · Toros: ${g.toros} · Bueyes: ${g.bueyes}) · DIIO digitados: <strong class="text-white">${cnt}</strong> · ${diffTxt}`;
+    }
+
+    function addQuickDiioFromPanel() {
+      const sel = document.getElementById('quickDiioEntry');
+      const codeEl = document.getElementById('quickDiioCode');
+      const colorEl = document.getElementById('quickDiioColor');
+      const sexEl = document.getElementById('quickDiioSex');
+      if (!sel || !codeEl) return;
+      const entryId = sel.value;
+      const g = state.gateEntries.find(x => x.id === entryId);
+      const diio = codeEl.value.trim();
+      const color = toFormalText(colorEl ? colorEl.value : '');
+      const sexHint = sexEl ? sexEl.value : 'Hembra';
+      if (!g || !diio) { showToast('Selecciona un cliente y escribe el N° de DIIO.', 'warning'); return; }
+      const samplingAlert = (g.originType === 'Predio' && (sexHint === 'Hembra' || sexHint === 'Toro'));
+      state.animals.push({
+        id: 'a' + Date.now(), entryId, diio, color, sexHint,
+        status: 'pendiente', correlativo: null, outOfOrder: false, outOfOrderApproved: false,
+        samplingAlert, sampleTaken: false, category: '', dentalAge: '', weight1: null, weight2: null, chamber: ''
+      });
+      logAudit('CARGA_DIIO', `${g.clientName} · DIIO ${diio} (${color || 'sin color'})`);
+      renderActiveModule();
+      const selAfter = document.getElementById('quickDiioEntry');
+      if (selAfter) selAfter.value = entryId;
+      updateQuickDiioHint();
+      const codeAfter = document.getElementById('quickDiioCode');
+      if (codeAfter) codeAfter.focus();
+      showToast(`DIIO ${diio} agregado a ${g.clientName}.`, 'success');
     }
 
     function saveSyncConfig() {
@@ -1381,12 +1488,14 @@
       const g = state.gateEntries.find(x => x.id === entryId);
       if (!g) return;
       const list = state.animals.filter(a => a.entryId === entryId);
+      const match = list.length === g.total;
       openModal(`
         <div class="space-y-4">
           <div class="flex items-start justify-between">
             <div>
               <h3 class="text-lg font-black text-white">DIIO &amp; Color — ${esc(g.clientName)}</h3>
-              <p class="text-xs text-slate-400">Corral ${esc(g.corralNumber)} · Cargados: ${list.length} / ${g.total}</p>
+              <p class="text-xs text-slate-400">Guía: <strong class="text-white font-mono">${esc(onlyNumber(g.guideNumber))}</strong> · FMA: <strong class="text-white font-mono">${esc(onlyNumber(g.fmaNumber))}</strong> · Corral ${esc(g.corralNumber)}</p>
+              <p class="text-xs mt-1 ${match ? 'text-emerald-400' : 'text-amber-300'} font-bold">Cuadratura FMA vs. Portón: ${list.length} / ${g.total} ${match ? '(CUADRA)' : '(FALTAN/SOBRAN)'}</p>
             </div>
             <button onclick="closeModal()" class="text-slate-400 hover:text-white font-bold text-xl cursor-pointer">&times;</button>
           </div>
@@ -1665,20 +1774,26 @@
               <h2 class="text-2xl font-black text-white">Noqueo — Lector DIIO</h2>
               <p class="text-sm text-slate-400">Valida contra el ANTM y actualiza la Pizarrita Digital.</p>
             </div>
-            <button onclick="sendFlowNotification()" class="touch-btn px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm cursor-pointer shadow-lg">
-              Notificar flujo de manga
-            </button>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="connectBluetoothReader()" class="touch-btn px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs sm:text-sm cursor-pointer shadow-lg">
+                Emparejar Bastón Bluetooth
+              </button>
+              <button onclick="sendFlowNotification()" class="touch-btn px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm cursor-pointer shadow-lg">
+                Notificar flujo de manga
+              </button>
+            </div>
           </div>
 
-          <div class="bg-slate-900 border-2 border-emerald-500/50 rounded-2xl p-6 shadow-xl">
-            <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">Escaneo / Digitación Rápida de DIIO</label>
-            <form onsubmit="handleDiioScan(event)" class="flex flex-col sm:flex-row gap-3">
-              <input id="noqueoDiioInput" type="text" autofocus placeholder="Ej: 14001004"
-                class="flex-1 px-4 py-4 rounded-xl bg-slate-950 border border-slate-700 text-white text-2xl font-mono font-black tracking-wider focus:outline-none focus:border-emerald-400" />
-              <button type="submit" class="touch-btn px-8 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-lg cursor-pointer shadow-lg">Leer DIIO</button>
-            </form>
-            <div id="noqueoFeedback" class="mt-4 hidden"></div>
-            <p class="text-xs text-slate-400 mt-3">Si el animal salta la fila o no está en lista, <strong>no detiene la faena</strong>: queda marcado en amarillo para revisión de oficina.</p>
+          <div class="bg-slate-900 border-2 border-emerald-500/40 rounded-2xl p-6 space-y-3 shadow-xl">
+            <label class="block text-xs font-black uppercase tracking-wider text-emerald-400">Escaneo / Digitación Rápida de DIIO</label>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input id="noqueoDiioInput" type="text" placeholder="Ej: 14001004" onkeydown="if(event.key==='Enter'){event.preventDefault();scanNoqueoDiio();}"
+                class="flex-1 px-4 py-4 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-2xl font-black focus:outline-none focus:border-emerald-500" />
+              <button onclick="scanNoqueoDiio()" class="touch-btn px-6 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base cursor-pointer shadow-lg">
+                Leer DIIO
+              </button>
+            </div>
+            <p class="text-xs text-slate-400">Si el animal salta la fila o no está en lista, <strong>no detiene la faena</strong>: queda marcado en amarillo para revisión de oficina.</p>
           </div>
 
           <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
@@ -1687,21 +1802,21 @@
               ${recent.map(a => {
                 const g = state.gateEntries.find(x => x.id === a.entryId);
                 return `
-                  <div class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div class="px-5 py-3.5 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
-                      <span class="w-12 h-12 rounded-xl flex items-center justify-center font-black text-lg shrink-0 ${a.outOfOrder ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-white'}">#${a.correlativo}</span>
+                      <span class="w-10 h-10 rounded-xl bg-slate-800 text-white font-black flex items-center justify-center font-mono">#${a.correlativo}</span>
                       <div>
-                        <div class="font-mono font-black text-white text-base">${esc(a.diio)}</div>
-                        <div class="text-xs text-slate-400">${esc(g?.clientName || 'Sin lote')} · Marca: <strong class="text-emerald-400">${esc(g?.brandCode || 'REV')}</strong></div>
+                        <div class="font-mono font-bold text-white">${esc(a.diio)}</div>
+                        <div class="text-xs text-slate-400">${esc(g?.clientName || '—')} · Marca: <strong class="text-emerald-400">${esc(g?.brandCode || '—')}</strong></div>
                       </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                      ${a.outOfOrder ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">Fuera de orden</span>' : ''}
-                      ${a.samplingAlert ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-300">TOMAR MUESTRA</span>' : ''}
+                    <div class="flex items-center gap-2">
+                      ${a.samplingAlert ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-500/20 text-red-300 border border-red-500/40">TOMAR MUESTRA</span>` : ''}
+                      ${a.outOfOrder && !a.outOfOrderApproved ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">REVISAR ORDEN</span>` : ''}
                     </div>
                   </div>
                 `;
-              }).join('')}
+              }).join('') || '<div class="p-4 text-xs text-slate-500 text-center">Sin lecturas todavía.</div>'}
             </div>
           </div>
         </div>
@@ -1721,23 +1836,30 @@
       showToast('Notificación de flujo enviada.', 'success');
     }
 
-    function handleDiioScan(e) {
-      e.preventDefault();
+    async function connectBluetoothReader() {
       const input = document.getElementById('noqueoDiioInput');
-      const diio = input.value.trim();
-      if (!diio) return;
-
-      const fb = document.getElementById('noqueoFeedback');
-      const found = state.animals.find(a => a.diio === diio);
-      const orderedEntries = [...state.gateEntries].sort((a,b) => a.orderPriority - b.orderPriority);
-      const nextExpected = orderedEntries.find(g => state.animals.some(a => a.entryId === g.id && a.status === 'pendiente'));
-
-      if (found && found.status === 'faenado') {
-        fb.className = 'mt-4 p-4 rounded-xl bg-red-950/60 border border-red-500 text-red-200 font-bold text-sm';
-        fb.textContent = `DIIO ${diio} ya fue escaneado (Canal #${found.correlativo}).`;
-        input.value = '';
-        return;
+      if (navigator.bluetooth) {
+        try {
+          const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+          showToast(`Bastón conectado: ${device.name || 'Lector Bluetooth'}. Escanea en el casillero.`, 'success');
+        } catch (err) {
+          showToast('Bastón Bluetooth en modo teclado (HID): emparéjalo desde Bluetooth del PC/Android y escanea directo aquí.', 'info');
+        }
+      } else {
+        showToast('Este navegador usa modo teclado (HID): empareja el bastón por Bluetooth y escanea directo en el casillero.', 'info');
       }
+      if (input) input.focus();
+    }
+
+    function scanNoqueoDiio() {
+      const input = document.getElementById('noqueoDiioInput');
+      if (!input) return;
+      const diio = input.value.trim();
+      if (!diio) { showToast('Escanea o ingresa un DIIO.', 'warning'); return; }
+      input.value = '';
+      const ordered = [...state.gateEntries].sort((a,b) => a.orderPriority - b.orderPriority);
+      const nextExpected = ordered.find(g => state.animals.some(a => a.entryId === g.id && a.status === 'pendiente'));
+      const found = state.animals.find(a => a.diio === diio && a.status === 'pendiente');
 
       const corr = state.nextCorrelativo++;
       if (found) {
