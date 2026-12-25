@@ -1340,7 +1340,12 @@
                         <td class="px-4 py-3 text-center font-black text-white">${countDiio}</td>
                         <td class="px-4 py-3 text-center font-black text-white">${g.total}</td>
                         <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${match ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'}">${statusLabel}</span></td>
-                        <td class="px-4 py-3"><button onclick="openAddDiioModal('${g.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer">Cargar DIIO / Color</button></td>
+                        <td class="px-4 py-3">
+                          <div class="flex flex-wrap gap-1.5">
+                            <button onclick="openAddDiioModal('${g.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer">Cargar DIIO / Color</button>
+                            <button onclick="openEditGateEntryModal('${g.id}')" class="px-3 py-1.5 rounded-lg bg-amber-600/90 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">Editar</button>
+                          </div>
+                        </td>
                       </tr>
                     `;
                   }).join('')}
@@ -1549,6 +1554,115 @@
         renderActiveModule();
         showToast(`Reordenamiento aprobado para Canal #${a.correlativo}.`, 'success');
       }
+    }
+
+    function openEditGateEntryModal(entryId) {
+      const g = state.gateEntries.find(x => x.id === entryId);
+      if (!g) return;
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <h3 class="text-lg font-black text-white">Editar Ingreso de Portón</h3>
+              <p class="text-xs text-slate-400">Solo Oficina / Jefe de Faena. Cada cambio queda auditado en la Bitácora.</p>
+            </div>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-white font-bold text-xl cursor-pointer">&times;</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="sm:col-span-2">
+              <label class="block text-slate-400 font-bold uppercase mb-1">Cliente</label>
+              <input id="edClient" value="${esc(g.clientName)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold" />
+            </div>
+            <div>
+              <label class="block text-slate-400 font-bold uppercase mb-1">N° Guía de Despacho</label>
+              <input id="edGuide" value="${esc(g.guideNumber)}" oninput="this.value=formatGuideInput(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block text-slate-400 font-bold uppercase mb-1">N° FMA</label>
+              <input id="edFma" value="${esc(g.fmaNumber)}" oninput="this.value=formatFmaInput(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block text-slate-400 font-bold uppercase mb-1">N° Corral</label>
+              <input id="edCorral" value="${esc(g.corralNumber)}" oninput="this.value=formatCorralInput(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono font-semibold" />
+            </div>
+            <div>
+              <label class="block text-slate-400 font-bold uppercase mb-1">Tipo de Origen</label>
+              <select id="edOriginType" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold">
+                <option value="Feria" ${g.originType === 'Feria' ? 'selected' : ''}>Feria</option>
+                <option value="Predio" ${g.originType === 'Predio' ? 'selected' : ''}>Predio</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-xs">
+            <div>
+              <label class="block text-pink-300 font-bold mb-1">Hembras</label>
+              <input id="edHembras" type="text" inputmode="numeric" value="${g.hembras}" oninput="this.value=cleanQtyValue(this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-center font-black" />
+            </div>
+            <div>
+              <label class="block text-sky-300 font-bold mb-1">Novillos</label>
+              <input id="edNovillos" type="text" inputmode="numeric" value="${g.novillos}" oninput="this.value=cleanQtyValue(this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-center font-black" />
+            </div>
+            <div>
+              <label class="block text-amber-300 font-bold mb-1">Toros</label>
+              <input id="edToros" type="text" inputmode="numeric" value="${g.toros}" oninput="this.value=cleanQtyValue(this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-center font-black" />
+            </div>
+            <div>
+              <label class="block text-indigo-300 font-bold mb-1">Bueyes</label>
+              <input id="edBueyes" type="text" inputmode="numeric" value="${g.bueyes}" oninput="this.value=cleanQtyValue(this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-center font-black" />
+            </div>
+          </div>
+          <div class="text-xs">
+            <label class="block text-slate-400 font-bold uppercase mb-1">Observaciones</label>
+            <input id="edObs" value="${esc(g.observations || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold cursor-pointer">Cancelar</button>
+            <button onclick="saveEditGateEntry('${g.id}')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">Guardar Corrección</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveEditGateEntry(entryId) {
+      const g = state.gateEntries.find(x => x.id === entryId);
+      if (!g) return;
+      const oldSummary = `${g.clientName} · ${g.guideNumber}/${g.fmaNumber} · Total ${g.total} (H:${g.hembras}/N:${g.novillos}/T:${g.toros}/B:${g.bueyes})`;
+      const clientName = toFormalText(document.getElementById('edClient').value);
+      const guideNumber = formatGuideInput(document.getElementById('edGuide').value.trim());
+      const fmaNumber = formatFmaInput(document.getElementById('edFma').value.trim());
+      const corralNumber = formatCorralInput(document.getElementById('edCorral').value.trim()) || 'S/A';
+      const originType = document.getElementById('edOriginType').value;
+      const hembras = Number(document.getElementById('edHembras').value) || 0;
+      const novillos = Number(document.getElementById('edNovillos').value) || 0;
+      const toros = Number(document.getElementById('edToros').value) || 0;
+      const bueyes = Number(document.getElementById('edBueyes').value) || 0;
+      const total = hembras + novillos + toros + bueyes;
+      const observations = toFormalText(document.getElementById('edObs').value);
+
+      if (!clientName || !guideNumber || !fmaNumber || total <= 0) {
+        showToast('Completa Cliente, Guía, FMA y al menos 1 animal.', 'error');
+        return;
+      }
+
+      g.clientName = clientName;
+      g.guideNumber = guideNumber;
+      g.fmaNumber = fmaNumber;
+      g.corralNumber = corralNumber;
+      g.originType = originType;
+      g.hembras = hembras;
+      g.novillos = novillos;
+      g.toros = toros;
+      g.bueyes = bueyes;
+      g.total = total;
+      g.observations = observations;
+      g.samplingCandidate = (originType === 'Predio' && (hembras > 0 || toros > 0));
+
+      const newSummary = `${g.clientName} · ${g.guideNumber}/${g.fmaNumber} · Total ${g.total} (H:${g.hembras}/N:${g.novillos}/T:${g.toros}/B:${g.bueyes})`;
+      logAudit('EDICION_OFICINA', `Antes: [${oldSummary}] → Después: [${newSummary}]`, true);
+      saveState();
+      closeModal();
+      renderActiveModule();
+      showToast('Registro corregido y guardado en Bitácora.', 'success');
     }
 
     function openAddDiioModal(entryId) {
