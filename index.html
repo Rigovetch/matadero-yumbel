@@ -928,7 +928,7 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
               <div class="text-[11px] uppercase font-bold text-slate-400">Fecha (Auto)</div>
-              <div class="text-lg font-extrabold text-white mt-0.5">${esc(d.date)}</div>
+              <div class="text-lg font-extrabold text-white mt-0.5">${esc(d.date ? d.date.split('-').reverse().join('/') : '')}</div>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
               <div class="text-[11px] uppercase font-bold text-slate-400">Hora Llegada</div>
