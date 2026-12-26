@@ -1976,6 +1976,39 @@
       showToast('Configuración ROOT bloqueada.', 'info');
     }
 
+    function openRootUnlockModal() {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <h3 class="text-lg font-black text-amber-400">Acceso ROOT — Configuración Sheets</h3>
+              <p class="text-xs text-slate-400">Ingresa la clave maestra ROOT para editar la Web App URL y el Token Secreto.</p>
+            </div>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-white font-bold text-xl cursor-pointer">&times;</button>
+          </div>
+          <input id="rootPinInput" type="password" placeholder="Clave ROOT..." onkeydown="if(event.key==='Enter'){event.preventDefault();confirmRootUnlock();}"
+            class="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-center focus:outline-none focus:border-amber-500" />
+          <div class="flex gap-2">
+            <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">Cancelar</button>
+            <button onclick="confirmRootUnlock()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">Desbloquear ROOT</button>
+          </div>
+        </div>
+      `);
+      setTimeout(() => { const el = document.getElementById('rootPinInput'); if (el) el.focus(); }, 40);
+    }
+
+    function confirmRootUnlock() {
+      const pin = (document.getElementById('rootPinInput')?.value || '').trim();
+      if (pin === state.rootPin) {
+        state.rootUnlocked = true;
+        closeModal();
+        renderActiveModule();
+        showToast('Modo ROOT desbloqueado. Ya puedes editar la URL y el Token.', 'success');
+      } else {
+        showToast('Clave ROOT incorrecta.', 'error');
+      }
+    }
+
     function saveSyncConfig() {
       const urlEl = document.getElementById('cfgWebAppUrl');
       const tokenEl = document.getElementById('cfgToken');
