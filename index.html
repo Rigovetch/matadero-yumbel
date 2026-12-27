@@ -324,11 +324,11 @@
         rootUnlocked: false,
         transportAdminUnlocked: false,
         syncConfig: {
-          webAppUrl: '',
-          token: '',
-          enabled: false,
+          webAppUrl: 'https://script.google.com/macros/s/AKfycbxUUfIQ8DVons83PdzylhlZtbTIdF--yUY5PaQDjmSdlh6wk3X1nEY0QOFZyCmLFWbC/exec',
+          token: 'CAMBIA-ESTA-CLAVE-2026',
+          enabled: true,
           lastSyncAt: null,
-          lastStatus: 'Local'
+          lastStatus: 'Sincronizado'
         },
         syncQueue: [],
         operators: [
@@ -466,6 +466,10 @@
         if (!parsed.meta) parsed.meta = { appMode: 'demo', theme: 'dark', date: getTodayISO(), lastUpdated: new Date().toISOString() };
         if (!parsed.meta.theme) parsed.meta.theme = 'dark';
         if (!parsed.rootPin) parsed.rootPin = 'YUMBEL-ROOT-2026';
+        const defaults = createDefaultState();
+        if (!parsed.syncConfig || !parsed.syncConfig.webAppUrl) {
+          parsed.syncConfig = defaults.syncConfig;
+        }
         parsed.rootUnlocked = false;
         parsed.transportAdminUnlocked = false;
         if (!Array.isArray(parsed.transportFleet) || !parsed.transportFleet.length) {
