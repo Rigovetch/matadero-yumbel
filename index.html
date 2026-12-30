@@ -65,7 +65,7 @@
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased">
 
   <!-- TOAST / MENSAJES (sin usar alert ni confirm) -->
-  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+  <div id="toastContainer" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
 
   <!-- MODAL GENÉRICO -->
   <div id="modalOverlay" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
@@ -102,7 +102,7 @@
           <h2 class="text-lg font-black text-white mb-1">Ingreso Operario</h2>
           <p class="text-xs text-slate-400 mb-4">Ingresa tu clave única para abrir tus módulos autorizados.</p>
           <form id="loginForm" class="space-y-3">
-            <input id="loginPin" type="password" inputmode="numeric" placeholder="Clave única (ej: 2222)"
+            <input id="loginPin" type="password" inputmode="numeric" placeholder="Clave única"
               class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-center text-xl font-mono font-black tracking-widest focus:outline-none focus:border-emerald-500" />
             <div id="loginError" class="hidden text-xs font-bold text-red-400 bg-red-950/50 border border-red-800/60 rounded-xl px-3 py-2"></div>
             <button type="submit" class="w-full touch-btn py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm cursor-pointer shadow-lg">
@@ -180,7 +180,7 @@
 
     const ALL_MODULES = [
       { id: 'porton', label: 'Portón / Corrales', short: 'Portón' },
-      { id: 'admin', label: 'Oficina / Jefe Faena', short: 'Oficina' },
+      { id: 'admin', label: 'Oficina', short: 'Oficina' },
       { id: 'corralero', label: 'Corralero', short: 'Corralero' },
       { id: 'noqueo', label: 'Noqueo (DIIO)', short: 'Noqueo' },
       { id: 'pizarra', label: 'Pizarrita Digital', short: 'Pizarra' },
@@ -192,7 +192,12 @@
       { id: 'root', label: 'Panel ROOT', short: 'ROOT' }
     ];
 
-    function getTodayISO() { return new Date().toISOString().split('T')[0]; }
+    function getTodayISO() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Santiago',
+    year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
+}
     function getTimeNow() { return new Date().toTimeString().slice(0, 5); }
     function getDateTimeNow() { return `${getTodayISO()} ${new Date().toTimeString().slice(0, 8)}`; }
 
@@ -316,26 +321,26 @@
     function createDefaultState() {
       const today = getTodayISO();
       return {
-        meta: { appMode: 'demo', theme: 'dark', date: today, lastUpdated: new Date().toISOString() },
-        rootPin: 'YUMBEL-ROOT-2026',
+        meta: { appMode: 'produccion', theme: 'dark', date: today, lastUpdated: new Date().toISOString() },
+        rootPin: '',
         rootUnlocked: false,
         transportAdminUnlocked: false,
         syncConfig: {
-          webAppUrl: 'https://script.google.com/macros/s/AKfycbxUUfIQ8DVons83PdzylhlZtbTIdF--yUY5PaQDjmSdlh6wk3X1nEY0QOFZyCmLFWbC/exec',
-          token: 'CAMBIA-ESTA-CLAVE-2026',
-          enabled: true,
+  webAppUrl: '',
+  token: '',
+  enabled: true,
           lastSyncAt: null,
           lastStatus: 'Sincronizado'
         },
         syncQueue: [],
         operators: [
-          { id: 'op1', name: 'Carlos Muñoz', pin: '1111', role: 'Portón / Corrales', active: true, modules: ['porton'] },
-          { id: 'op2', name: 'Juan Pérez', pin: '2222', role: 'Oficina / Jefe Faena', active: true, modules: ALL_MODULES.map(m => m.id) },
-          { id: 'op3', name: 'Pedro Soto', pin: '3333', role: 'Corralero', active: true, modules: ['corralero', 'pizarra'] },
-          { id: 'op4', name: 'Luis Díaz', pin: '4444', role: 'Noqueo', active: true, modules: ['noqueo', 'pizarra'] },
-          { id: 'op5', name: 'Rodrigo (Tipificador)', pin: '5555', role: 'Tipificador', active: true, modules: ['tipificacion', 'pizarra', 'frio'] },
-          { id: 'op6', name: 'Mario Rojas', pin: '6666', role: 'Romana', active: true, modules: ['romana', 'pizarra', 'frio'] },
-          { id: 'op7', name: 'Héctor Morales (Chofer)', pin: '7777', role: 'Chofer Transporte', active: true, modules: ['transporte', 'rutas'] }
+          { id: 'op1', name: 'Carlos Muñoz', pin: '', role: 'Portón / Corrales', active: false, modules: ['porton'] },
+          { id: 'op2', name: 'Juan Pérez', pin: '', role: 'Oficina / Jefe Faena', active: false, modules: ALL_MODULES.map(m => m.id) },
+          { id: 'op3', name: 'Pedro Soto', pin: '', role: 'Corralero', active: false, modules: ['corralero', 'pizarra'] },
+          { id: 'op4', name: 'Luis Díaz', pin: '', role: 'Noqueo', active: false, modules: ['noqueo', 'pizarra'] },
+          { id: 'op5', name: 'Rodrigo (Tipificador)', pin: '', role: 'Tipificador', active: false, modules: ['tipificacion', 'pizarra', 'frio'] },
+          { id: 'op6', name: 'Mario Rojas', pin: '', role: 'Romana', active: false, modules: ['romana', 'pizarra', 'frio'] },
+          { id: 'op7', name: 'Héctor Morales (Chofer)', pin: '', role: 'Chofer Transporte', active: false, modules: ['transporte', 'rutas'] }
         ],
         clients: [
           { id: 'c1', name: 'Aves Ancestrales', rup: '08.1.04.0123', defaultRoute: 'lejos', notes: 'Cámara Nueva', address: 'Los Ángeles, Biobío', distanceKm: 52, coords: { lat: -37.4689, lon: -72.3527 } },
@@ -455,18 +460,46 @@
       };
     }
 
+        function hashPin(pin) {
+      const str = 'yumbel-salt-v1::' + String(pin);
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let round = 0; round < 5000; round++) {
+        for (let i = 0; i < str.length; i++) {
+          const ch = str.charCodeAt(i) + round;
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      }
+      return 'h$' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function migratePins(s) {
+      if (s.rootPin && !String(s.rootPin).startsWith('h$')) s.rootPin = hashPin(s.rootPin);
+      if (Array.isArray(s.operators)) {
+        s.operators.forEach(op => {
+          if (op.pin && !String(op.pin).startsWith('h$')) op.pin = hashPin(op.pin);
+        });
+      }
+      return s;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return createDefaultState();
+                if (!raw) return migratePins(createDefaultState());
         const parsed = JSON.parse(raw);
-        if (!parsed.meta) parsed.meta = { appMode: 'demo', theme: 'dark', date: getTodayISO(), lastUpdated: new Date().toISOString() };
+        if (!parsed.meta) parsed.meta = { appMode: 'produccion', theme: 'dark', date: getTodayISO(), lastUpdated: new Date().toISOString() };
         if (!parsed.meta.theme) parsed.meta.theme = 'dark';
-        if (!parsed.rootPin) parsed.rootPin = 'YUMBEL-ROOT-2026';
+        if (!parsed.rootPin) parsed.rootPin = '';
         const defaults = createDefaultState();
-        if (!parsed.syncConfig || !parsed.syncConfig.webAppUrl) {
+                if (!parsed.syncConfig) {
           parsed.syncConfig = defaults.syncConfig;
         }
+        if (typeof parsed.syncConfig.webAppUrl !== 'string') parsed.syncConfig.webAppUrl = '';
+        if (typeof parsed.syncConfig.syncToken !== 'string') parsed.syncConfig.syncToken = '';
+        if (typeof parsed.syncConfig.enabled !== 'boolean') parsed.syncConfig.enabled = true;
         parsed.rootUnlocked = false;
         parsed.transportAdminUnlocked = false;
         if (!Array.isArray(parsed.transportFleet) || !parsed.transportFleet.length) {
@@ -474,15 +507,12 @@
         }
         if (Array.isArray(parsed.operators)) {
           parsed.operators.forEach(op => {
-            if (op.modules && op.modules.includes('admin')) {
-              if (!op.modules.includes('rutas')) op.modules.push('rutas');
-              if (!op.modules.includes('transporte')) op.modules.push('transporte');
-            }
+                        if (Array.isArray(op.modules) && !op.modules.includes('pizarra')) op.modules.push('pizarra');
           });
         }
-        return parsed;
+                return migratePins(parsed);
       } catch (e) {
-        return createDefaultState();
+        return migratePins(createDefaultState());
       }
     }
 
@@ -522,7 +552,8 @@
         const manifest = {
           name: 'Matadero Yumbel — Gestión y Trazabilidad',
           short_name: 'Matadero Yumbel',
-          start_url: '.',
+          start_url: window.location.href.split('#')[0],
+          scope: new URL('.', window.location.href).href,
           display: 'standalone',
           background_color: '#020617',
           theme_color: '#0f172a',
@@ -557,6 +588,14 @@
         showToast('Error al guardar en almacenamiento local.', 'error');
       }
     }
+        function toggleOperatorActive(id) {
+      const op = state.operators.find(o => o.id === id);
+      if (!op) return;
+      op.active = op.active === false ? true : false;
+      saveState();
+      openCatalogModal('operators');
+      showToast(op.active ? 'Operario activado.' : 'Operario desactivado.', 'success');
+    }
 
     function logAudit(accion, detalle, syncToo = false) {
       const entry = {
@@ -569,9 +608,10 @@
       state.auditLog.unshift(entry);
       if (state.auditLog.length > 200) state.auditLog.pop();
       saveState();
-      if (syncToo) {
-        enqueueAndSync('BITACORA', { accion, detalle });
+            if (syncToo) {
+        return enqueueAndSync('BITACORA', { accion, detalle });
       }
+      return Promise.resolve(false);
     }
 
     /*************************************************************************
@@ -610,30 +650,35 @@
         queuedAt: getDateTimeNow()
       };
 
-      if (!state.syncConfig.enabled || !state.syncConfig.webAppUrl.trim()) {
+            if (!state.syncConfig.enabled || !state.syncConfig.webAppUrl.trim()) {
         state.syncConfig.lastStatus = 'Local';
         saveState();
         updateSyncBadge();
-        return;
+        return false;
       }
 
-      try {
-        await fetch(state.syncConfig.webAppUrl.trim(), {
+            try {
+        const res = await fetch(state.syncConfig.webAppUrl.trim(), {
           method: 'POST',
-          mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        state.syncConfig.lastSyncAt = getDateTimeNow();
+        const data = await res.json().catch(() => null);
+        if (!data || !data.ok) {
+          throw new Error(data && data.error ? data.error : 'El servidor no confirmó el registro');
+        }
+                state.syncConfig.lastSyncAt = getDateTimeNow();
         state.syncConfig.lastStatus = 'Sincronizado';
         saveState();
         updateSyncBadge();
+        return true;
       } catch (err) {
         state.syncQueue.push(payload);
         state.syncConfig.lastStatus = 'En cola';
         saveState();
         updateSyncBadge();
-        showToast('Sin conexión: registro guardado en cola local para reintento.', 'warning');
+                showToast('No se pudo sincronizar (' + err.message + '). Quedó en cola local.', 'warning');
+        return false;
       }
     }
 
@@ -649,13 +694,14 @@
       const remaining = [];
       let sent = 0;
       for (const item of state.syncQueue) {
-        try {
-          await fetch(state.syncConfig.webAppUrl.trim(), {
+                try {
+          const res = await fetch(state.syncConfig.webAppUrl.trim(), {
             method: 'POST',
-            mode: 'no-cors',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ ...item, token: state.syncConfig.token || item.token })
           });
+          const data = await res.json().catch(() => null);
+          if (!data || !data.ok) throw new Error(data && data.error ? data.error : 'Sin confirmación');
           sent++;
         } catch (e) {
           remaining.push(item);
@@ -707,6 +753,32 @@
       const overlay = document.getElementById('modalOverlay');
       overlay.classList.add('hidden');
       overlay.classList.remove('flex');
+    }
+        function showConfirmModal(title, messages) {
+      return new Promise(resolve => {
+        const overlay = document.createElement('div');
+        overlay.className = 'fixed inset-0 z-[9998] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4';
+        overlay.innerHTML = `
+          <div class="bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 shrink-0 rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-xl">⚠️</div>
+              <h3 class="text-lg font-bold text-slate-100">${title}</h3>
+            </div>
+            <ul class="space-y-2">
+              ${messages.map(m => `<li class="bg-amber-950/40 border border-amber-500/30 text-amber-100 rounded-xl px-4 py-3 text-sm">${m}</li>`).join('')}
+            </ul>
+            <p class="text-sm text-slate-400">¿Guardas igual o revisas?</p>
+            <div class="flex gap-3 pt-1">
+              <button id="confirmNo" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold rounded-xl px-4 py-3 transition">Revisar</button>
+              <button id="confirmYes" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl px-4 py-3 transition">Guardar igual</button>
+            </div>
+          </div>`;
+        document.body.appendChild(overlay);
+        const done = val => { overlay.remove(); resolve(val); };
+        overlay.querySelector('#confirmYes').onclick = () => done(true);
+        overlay.querySelector('#confirmNo').onclick = () => done(false);
+        overlay.addEventListener('click', e => { if (e.target === overlay) done(false); });
+      });
     }
 
     function playFlowBeep() {
@@ -796,15 +868,46 @@
       loginWithPin(document.getElementById('loginPin').value.trim());
     });
 
+        const LOGIN_LOCK_KEY = 'yumbel_login_lock';
+    function getLoginLock() {
+      try { return JSON.parse(localStorage.getItem(LOGIN_LOCK_KEY)) || { fails: 0, until: 0 }; }
+      catch (e) { return { fails: 0, until: 0 }; }
+    }
+    function registerLoginFail() {
+      const lock = getLoginLock();
+      lock.fails++;
+      if (lock.fails >= 5) { lock.until = Date.now() + 5 * 60 * 1000; lock.fails = 0; }
+      localStorage.setItem(LOGIN_LOCK_KEY, JSON.stringify(lock));
+      return lock;
+    }
+    function clearLoginLock() { localStorage.removeItem(LOGIN_LOCK_KEY); }
+
     function loginWithPin(pin) {
       const err = document.getElementById('loginError');
-      if (pin === state.rootPin) {
+      const lock = getLoginLock();
+      if (lock.until > Date.now()) {
+        const mins = Math.ceil((lock.until - Date.now()) / 60000);
+        err.textContent = `Demasiados intentos. Espera ${mins} minuto(s) e inténtalo de nuevo.`;
+        err.classList.remove('hidden');
+        return;
+      }
+      const pinHash = hashPin(pin);
+            if (!state.rootPin) {
+        if (pin.length < 10) {
+          err.textContent = 'Primera configuración: crea tu clave ROOT con mínimo 10 caracteres.';
+          err.classList.remove('hidden');
+          return;
+        }
+        state.rootPin = pinHash;
+        saveState();
+      }
+      if (pinHash === state.rootPin) {
         err.classList.add('hidden');
         currentUser = {
           id: 'root_user',
           name: 'Administrador ROOT',
           role: 'Superusuario Sistema',
-          pin: state.rootPin,
+                    pin: '',
           active: true,
           isRoot: true,
           modules: ALL_MODULES.map(m => m.id)
@@ -824,11 +927,14 @@
         if (state.syncConfig.webAppUrl && state.syncConfig.webAppUrl.trim()) {
           syncClientsFromSheets(true);
         }
+                clearLoginLock();
+        restoreDraftIfIdle();
         showToast('Sesión ROOT iniciada con privilegios totales.', 'success');
         return;
       }
-      const op = state.operators.find(o => o.pin === pin);
-      if (!op) {
+            const op = state.operators.find(o => o.pin === pinHash);
+            if (!op) {
+        registerLoginFail();
         err.textContent = 'Clave no reconocida. Verifica tu clave única.';
         err.classList.remove('hidden');
         return;
@@ -839,13 +945,13 @@
         return;
       }
       err.classList.add('hidden');
-      currentUser = op;
+      currentUser = op.isJefe ? { ...op, modules: ALL_MODULES.map(m => m.id).filter(id => id !== 'root') } : op;
       document.getElementById('loginPin').value = '';
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
       document.getElementById('currentUserName').textContent = op.name;
       document.getElementById('currentUserRole').textContent = op.role;
-      activeModule = op.modules.includes('admin') ? 'admin' : (op.modules[0] || 'pizarra');
+      activeModule = currentUser.modules.includes('admin') ? 'admin' : (currentUser.modules[0] || 'pizarra');
       renderNav();
       updateSyncBadge();
       updateFlowBadge();
@@ -854,6 +960,8 @@
       if (state.syncConfig.webAppUrl && state.syncConfig.webAppUrl.trim()) {
         syncClientsFromSheets(true);
       }
+            clearLoginLock();
+      restoreDraftIfIdle();
       showToast(`Bienvenido, ${op.name}`, 'success');
     }
 
@@ -866,6 +974,98 @@
       document.getElementById('loginScreen').classList.remove('hidden');
       applyAppModeUI();
     }
+
+        const IDLE_LIMIT_MS = 10*60*1000;
+        let idleTimer = null;
+    let idleWarnTimer = null;
+    let idleCountdown = null;
+
+    function hideIdleWarning() {
+      clearTimeout(idleWarnTimer);
+      clearInterval(idleCountdown);
+      const el = document.getElementById('idleWarning');
+      if (el) el.remove();
+    }
+    function showIdleWarning() {
+      hideIdleWarning();
+      let secs = 10;
+      const el = document.createElement('div');
+      el.id = 'idleWarning';
+      el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#dc2626;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:sans-serif;padding:24px;';
+      el.innerHTML = `<div style="font-size:42px;font-weight:900;">⚠️ ¡ATENCIÓN! ⚠️</div>
+        <div style="font-size:26px;margin-top:16px;">La aplicación se bloqueará en</div>
+        <div id="idleSecs" style="font-size:120px;font-weight:900;line-height:1;">10</div>
+        <div style="font-size:26px;">segundos</div>
+        <div style="font-size:20px;margin-top:20px;background:#facc15;color:#000;padding:12px 20px;border-radius:12px;font-weight:700;">TOCA LA PANTALLA PARA SEGUIR TRABAJANDO</div>`;
+      document.body.appendChild(el);
+      idleCountdown = setInterval(() => {
+        secs--;
+        const s = document.getElementById('idleSecs');
+        if (s) s.textContent = secs;
+        if (secs <= 0) clearInterval(idleCountdown);
+      }, 1000);
+      idleWarnTimer = setTimeout(() => {
+        hideIdleWarning();
+        saveDraft();
+        switchUserPrompt();
+        showToast('Sesión cerrada por inactividad.', 'info');
+      }, 10000);
+    }
+
+    function currentUserKey() {
+      if (!currentUser) return null;
+      return String(currentUser.id || currentUser.name || 'root');
+    }
+    function saveDraft() {
+      const key = currentUserKey();
+      if (!key) return;
+      const fields = {};
+      document.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+        if (el.type === 'password' || /pin|clave|password/i.test(el.id)) return;
+        fields[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+            const gate = fields.gPlate !== undefined ? {
+        date: getTodayISO(), arrivalTime: fields.gArrivalTime || getTimeNow(),
+        plate: fields.gPlate || '', transporter: fields.gTransporter || '',
+        clientName: fields.gClient || '', originType: fields.gOriginType || 'Feria',
+        originName: fields.gOriginName || '', guideNumber: fields.gGuide || '',
+        fmaNumber: fields.gFma || '', species: fields.gSpecies || 'Bovino',
+        hembras: fields.gHembras || '', novillos: fields.gNovillos || '',
+        toros: fields.gToros || '', bueyes: fields.gBueyes || '',
+        corralNumber: fields.gCorral || '', observations: fields.gObs || ''
+      } : null;
+      localStorage.setItem('yumbel_draft', JSON.stringify({ user: key, fields, gate }));
+    }
+    function restoreDraftIfIdle() {
+      try {
+        const draft = JSON.parse(localStorage.getItem('yumbel_draft'));
+        if (!draft || draft.user !== currentUserKey()) return;
+        localStorage.removeItem('yumbel_draft');
+                setTimeout(() => {
+          if (draft.gate) {
+            activeGateDraft = draft.gate;
+            if (typeof renderActiveModule === 'function') renderActiveModule();
+          }
+          Object.entries(draft.fields).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (el.type === 'checkbox') el.checked = !!val; else el.value = val;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          showToast('Se restauró lo que tenías a medias.', 'info');
+        }, 500);
+      } catch (e) {}
+    }
+
+        function resetIdleTimer() {
+      clearTimeout(idleTimer);
+      hideIdleWarning();
+      if (!currentUser) return;
+      idleTimer = setTimeout(showIdleWarning, Math.max(IDLE_LIMIT_MS - 10000, 1000));
+    }
+    ['click', 'keydown', 'touchstart'].forEach(ev =>
+      document.addEventListener(ev, resetIdleTimer, { passive: true }));
 
     function renderNav() {
       const nav = document.getElementById('navTabs');
@@ -913,6 +1113,8 @@
     }
 
     function renderActiveModule() {
+      if (!currentUser) return;
+      updateSyncBadge();
       updateSyncBadge();
       updateFlowBadge();
       const container = document.getElementById('mainContent');
@@ -936,6 +1138,7 @@
      * FASE 1: PORTÓN / CORRALES
      *************************************************************************/
     function renderPorton(container) {
+      if (!currentUser) return;
       const isStarted = !!activeGateDraft;
       const d = activeGateDraft || {
         date: getTodayISO(), arrivalTime: '--:--', plate: '', transporter: '',
@@ -1037,6 +1240,11 @@
                   class="input-upper w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono font-semibold focus:outline-none focus:border-emerald-500" />
               </div>
               <div>
+                <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Cantidad según guía</label>
+                <input id="gGuideQty" type="number" inputmode="numeric" min="0" value="${esc(d.guideQty || '')}" placeholder="EJ: 10"
+                  class="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono font-semibold focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
                 <label class="block text-xs font-bold uppercase text-slate-400 mb-1">N° Corral</label>
                 <input id="gCorral" value="${esc(d.corralNumber)}" oninput="this.value=formatCorralInput(this.value)" placeholder="EJ: C-4"
                   class="input-upper w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono font-semibold focus:outline-none focus:border-emerald-500" />
@@ -1093,7 +1301,11 @@
                     <span>Corral: <strong class="text-slate-200">${esc(g.corralNumber)}</strong></span>
                     <span>${esc(g.species)}</span>
                   </div>
-                  <div class="text-xs text-slate-300 font-mono">${esc(g.plate)} · ${esc(g.guideNumber)} / ${esc(g.fmaNumber)}</div>
+                                    <div class="text-xs text-slate-300 font-mono">${esc(g.plate)} · ${esc(g.guideNumber)} / ${esc(g.fmaNumber)}</div>
+                  ${(g.guideMismatch || g.duplicateWarning) ? `<div class="flex flex-wrap gap-1.5">
+                    ${g.guideMismatch ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-400 text-[11px] font-black">⚠ NO CUADRA: GUÍA ${g.guideQty} / CONTEO ${g.total}</span>` : ''}
+                    ${g.duplicateWarning ? `<span class="px-2 py-0.5 rounded-lg bg-red-500/15 text-red-400 text-[11px] font-black">⚠ GUÍA/FMA DUPLICADO</span>` : ''}
+                  </div>` : ''}
                   <div class="text-xs text-slate-400">Origen: ${esc(g.originType)} (${esc(g.originName)}) · ${esc(g.receivedBy)}</div>
                 </div>
               `).join('')}
@@ -1124,7 +1336,10 @@
                         <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${g.originType === 'Predio' ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'}">${esc(g.originType)}</span>
                         <div class="text-xs text-slate-300 mt-0.5">${esc(g.originName)}</div>
                       </td>
-                      <td class="px-4 py-3 font-mono text-xs text-slate-300">${esc(g.guideNumber)}<br/>${esc(g.fmaNumber)}</td>
+                                            <td class="px-4 py-3 font-mono text-xs text-slate-300">${esc(g.guideNumber)}<br/>${esc(g.fmaNumber)}
+                        ${g.guideMismatch ? `<div class="mt-1"><span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-400 text-[11px] font-black font-sans">⚠ NO CUADRA: GUÍA ${g.guideQty} / CONTEO ${g.total}</span></div>` : ''}
+                        ${g.duplicateWarning ? `<div class="mt-1"><span class="px-2 py-0.5 rounded-lg bg-red-500/15 text-red-400 text-[11px] font-black font-sans">⚠ DUPLICADO</span></div>` : ''}
+                      </td>
                       <td class="px-4 py-3 text-slate-300">${esc(g.species)}</td>
                       <td class="px-4 py-3 text-center font-mono text-xs text-slate-300">${g.hembras}/${g.novillos}/${g.toros}/${g.bueyes}</td>
                       <td class="px-4 py-3 text-center font-black text-emerald-400">${g.total}</td>
@@ -1219,12 +1434,24 @@
       const bueyes = Number(document.getElementById('gBueyes').value) || 0;
       const total = hembras + novillos + toros + bueyes;
       const corralNumber = formatCorralInput(document.getElementById('gCorral').value.trim()) || 'S/A';
-      const observations = toFormalText(document.getElementById('gObs').value);
+            const observations = toFormalText(document.getElementById('gObs').value);
+      const guideQty = Number(document.getElementById('gGuideQty')?.value) || 0;
 
-      if (!clientName || !guideNumber || !fmaNumber || total <= 0) {
+            if (!clientName || !guideNumber || !fmaNumber || total <= 0) {
         showToast('Completa Cliente, N° Guía, N° FMA y al menos 1 animal.', 'error');
         return;
       }
+
+      const duplicateEntry = state.gateEntries.find(e =>
+        onlyNumber(e.guideNumber) === onlyNumber(guideNumber) || onlyNumber(e.fmaNumber) === onlyNumber(fmaNumber)
+      );
+      const guideMismatch = guideQty > 0 && guideQty !== total;
+
+      const warnings = [];
+      if (onlyNumber(guideNumber) && onlyNumber(guideNumber) === onlyNumber(fmaNumber)) warnings.push(`Guía y FMA tienen el mismo número (${onlyNumber(guideNumber)}). Revisa los papeles, capaz copiaste el mismo dos veces.`);
+      if (duplicateEntry) warnings.push(`Esa guía o ese FMA ya se ingresó: ${duplicateEntry.clientName}, ${duplicateEntry.total} animales.`);
+      if (guideMismatch) warnings.push(`La guía dice ${guideQty} y contaste ${total}. Quedará marcado para oficina.`);
+      if (warnings.length && !(await showConfirmModal('Ojo, revisa antes de guardar', warnings))) return;
 
       if (plate && transporter && !state.transporters.some(t => t.plate.toLowerCase() === plate.toLowerCase())) {
         state.transporters.push({ id: 't' + Date.now(), plate, driver: transporter });
@@ -1241,7 +1468,8 @@
         arrivalTime: activeGateDraft.arrivalTime, departureTime: getTimeNow(),
         plate, transporter, clientId: client.id, clientName: client.name,
         originType, originName, guideNumber, fmaNumber, species,
-        hembras, novillos, toros, bueyes, total, corralNumber, observations,
+                hembras, novillos, toros, bueyes, total, corralNumber, observations,
+        guideQty, guideMismatch, duplicateWarning: !!duplicateEntry,
         receivedBy: currentUser.name, samplingCandidate,
         orderPriority: state.gateEntries.length + 1,
         brandCode: client.name.slice(0, 2).toUpperCase(), validated: false
@@ -1257,7 +1485,9 @@
         patente: newEntry.plate, transportista: newEntry.transporter, especie: newEntry.species,
         guia: newEntry.guideNumber, fma: newEntry.fmaNumber,
         hembras: newEntry.hembras, novillos: newEntry.novillos, toros: newEntry.toros, bueyes: newEntry.bueyes,
-        total: newEntry.total, corral: newEntry.corralNumber, obs: newEntry.observations
+                total: newEntry.total, corral: newEntry.corralNumber, obs: newEntry.observations,
+        cantidadGuia: newEntry.guideQty,
+        alerta: [newEntry.guideMismatch ? 'NO_CUADRA_GUIA' : '', newEntry.duplicateWarning ? 'GUIA_O_FMA_DUPLICADO' : ''].filter(Boolean).join(' | ')
       });
 
       renderActiveModule();
@@ -1287,85 +1517,66 @@
         <div class="space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 class="text-2xl font-black text-white">Fase 2: Oficina / Jefe de Faena</h2>
+              <h2 class="text-2xl font-black text-white">Fase 2: Oficina</h2>
               <p class="text-sm text-slate-400">Centro de mando, cuadratura ANTM, DIIOs y sincronización.</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="exportAntmAndSag()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer shadow-lg">Exportar (Sheets + Excel SAG)</button>
+              ${(currentUser.isRoot || currentUser.isJefe) ? `<button onclick="exportAntmAndSag()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer shadow-lg">Exportar (Sheets + Excel SAG)</button>` : ''}
               <button onclick="openClientsManagerModal('')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">Clientes / Direcciones</button>
-              <button onclick="openCatalogModal('operators')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold cursor-pointer">Operarios / Claves</button>
+              ${(currentUser.isRoot || currentUser.isJefe) ? `<button onclick="openCatalogModal('operators')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold cursor-pointer">Operarios / Claves</button>` : ''}
               <button onclick="openCatalogModal('brands')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold cursor-pointer">Marcas</button>
-              <button onclick="confirmResetDemo()" class="px-3.5 py-2 rounded-xl bg-red-950/70 hover:bg-red-900 border border-red-800/70 text-red-300 text-xs font-bold cursor-pointer">Reiniciar Demo</button>
+              ${(currentUser.isRoot || currentUser.isJefe) ? `<button onclick="confirmResetDemo()" class="px-3.5 py-2 rounded-xl bg-red-950/70 hover:bg-red-900 border border-red-800/70 text-red-300 text-xs font-bold cursor-pointer">Reiniciar Demo</button>` : ''}
             </div>
           </div>
 
-          <!-- PANEL PROMINENTE: CONEXIÓN GOOGLE SHEETS (URL y Token ocultos bajo ROOT) -->
-          <div class="bg-slate-900 border-2 ${state.rootUnlocked ? 'border-amber-500/60' : 'border-emerald-500/40'} rounded-2xl p-5 space-y-4 shadow-xl">
+          <!-- DIGITACIÓN RÁPIDA DE DIIOs DESDE FMA (OFICINA 8 AM) -->
+          <div class="bg-slate-900 border-2 border-blue-500/40 rounded-2xl p-5 space-y-4 shadow-xl">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-black text-white">Conexión Google Sheets (BD_MATADERO_YUMBEL_2026)</h3>
-                <p class="text-xs text-slate-400">
-                  ${state.rootUnlocked
-                    ? 'Modo ROOT desbloqueado: puedes editar y guardar la Web App URL y el Token Secreto.'
-                    : 'Conexión protegida. La URL y el Token se cargan automáticamente en segundo plano al iniciar.'}
-                </p>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                ${state.rootUnlocked ? `
-                  <button onclick="lockRootConfig()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-xs font-bold cursor-pointer">
-                    Bloquear ROOT
-                  </button>
-                ` : `
-                  <button onclick="openRootUnlockModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-bold cursor-pointer">
-                    Acceso ROOT (URL / Token)
-                  </button>
-                `}
-                <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-950 px-3 py-2 rounded-xl border border-slate-700">
-                  <input id="cfgSyncEnabled" type="checkbox" ${state.syncConfig.enabled ? 'checked' : ''} ${state.rootUnlocked ? '' : 'disabled'} class="w-4 h-4 accent-emerald-500" />
-                  <span class="text-xs font-bold text-white">Sincronización en vivo</span>
-                </label>
+                <h3 class="text-base font-black text-white">Ingreso Manual de DIIO desde FMA (Oficina)</h3>
+                <p class="text-xs text-slate-400">Selecciona al cliente/guía y digita los aretes del FMA uno por uno (con <strong>Enter</strong> rápido) para cuadrar contra el portón.</p>
               </div>
             </div>
-
-            ${state.rootUnlocked ? `
-              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-bold uppercase text-amber-400 mb-1">Web App URL (Apps Script) — Solo ROOT</label>
-                  <input id="cfgWebAppUrl" type="url" value="${esc(state.syncConfig.webAppUrl)}" placeholder="Pega aquí tu URL de Apps Script terminada en /exec"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/50 text-white text-xs font-mono focus:outline-none focus:border-amber-400" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold uppercase text-amber-400 mb-1">Token Secreto — Solo ROOT</label>
-                  <input id="cfgToken" type="text" value="${esc(state.syncConfig.token)}" placeholder="CAMBIA-ESTA-CLAVE-2026"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/50 text-white text-xs font-mono focus:outline-none focus:border-amber-400" />
-                </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div class="md:col-span-4">
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Cliente / Guía / FMA</label>
+                <select id="quickDiioEntry" onchange="selectedQuickDiioEntryId = this.value; updateQuickDiioHint()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-bold focus:outline-none focus:border-blue-500">
+                  ${state.gateEntries.map(g => {
+                    const cnt = state.animals.filter(a => a.entryId === g.id).length;
+                    const isSel = selectedQuickDiioEntryId === g.id ? 'selected' : '';
+                    return `<option value="${g.id}" ${isSel}>${esc(g.clientName)} — G:${esc(onlyNumber(g.guideNumber))} / FMA:${esc(onlyNumber(g.fmaNumber))} (${cnt}/${g.total})</option>`;
+                  }).join('')}
+                </select>
               </div>
-            ` : `
-              <div class="px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
-                <span class="text-slate-300 font-semibold">
-                  Estado: <strong class="${state.syncConfig.webAppUrl ? 'text-emerald-400' : 'text-amber-300'}">${state.syncConfig.webAppUrl ? 'URL y Token configurados (ocultos por seguridad)' : 'Sin URL configurada — desbloquea ROOT'}</strong>
-                </span>
-                <span class="text-[11px] text-slate-500 font-mono">••••••••••••••••</span>
+              <div class="md:col-span-3">
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">N° DIIO (FMA)</label>
+                <input id="quickDiioCode" type="text" placeholder="Ej: 14001008" onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickDiioFromPanel();}"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono font-bold focus:outline-none focus:border-blue-500" />
               </div>
-            `}
-
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              ${state.rootUnlocked ? `
-                <button onclick="saveSyncConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
-                  Guardar Configuración
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Color / Seña</label>
+                <input id="quickDiioColor" type="text" placeholder="Ej: Bayo" onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickDiioFromPanel();}"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:border-blue-500" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Sexo</label>
+                <select id="quickDiioSex" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-semibold">
+                  <option>Hembra</option><option>Novillo</option><option>Toro</option><option>Buey</option>
+                </select>
+              </div>
+              <div class="md:col-span-1">
+                <button onclick="addQuickDiioFromPanel()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">
+                  +
                 </button>
-              ` : ''}
-              <button onclick="syncClientsFromSheets(false)" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold cursor-pointer">
-                Cargar Clientes / Marcas (Sheets)
-              </button>
-              <button onclick="testSyncPing()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer">
-                Probar Envío (Bitácora)
-              </button>
-              <button onclick="retrySyncQueue()" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-xs font-bold cursor-pointer">
-                Reintentar Cola (${state.syncQueue.length})
-              </button>
-              <span class="text-[11px] text-slate-400 ml-auto">Última sinc.: ${esc(state.syncConfig.lastSyncAt || 'Sin envíos')}</span>
+              </div>
+              <div class="md:col-span-12">
+                <label class="block text-[11px] font-bold uppercase text-sky-400 mb-1">Dirección de Entrega para este Animal (Varero / Local / Tercero)</label>
+                <input id="quickDiioAddress" list="quickDiioAddressList" type="text" oninput="this.dataset.manualOverride='1'" placeholder="Buscar o escribir dirección de entrega..."
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:border-sky-500" />
+                <datalist id="quickDiioAddressList"></datalist>
+              </div>
             </div>
+            <div id="quickDiioHint" class="text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2"></div>
           </div>
 
           <!-- KPIs -->
@@ -1439,55 +1650,7 @@
             </div>
           </div>
 
-          <!-- DIGITACIÓN RÁPIDA DE DIIOs DESDE FMA (OFICINA 8 AM) -->
-          <div class="bg-slate-900 border-2 border-blue-500/40 rounded-2xl p-5 space-y-4 shadow-xl">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 class="text-base font-black text-white">Ingreso Manual de DIIO desde FMA (Oficina)</h3>
-                <p class="text-xs text-slate-400">Selecciona al cliente/guía y digita los aretes del FMA uno por uno (con <strong>Enter</strong> rápido) para cuadrar contra el portón.</p>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-              <div class="md:col-span-4">
-                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Cliente / Guía / FMA</label>
-                <select id="quickDiioEntry" onchange="selectedQuickDiioEntryId = this.value; updateQuickDiioHint()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-bold focus:outline-none focus:border-blue-500">
-                  ${state.gateEntries.map(g => {
-                    const cnt = state.animals.filter(a => a.entryId === g.id).length;
-                    const isSel = selectedQuickDiioEntryId === g.id ? 'selected' : '';
-                    return `<option value="${g.id}" ${isSel}>${esc(g.clientName)} — G:${esc(onlyNumber(g.guideNumber))} / FMA:${esc(onlyNumber(g.fmaNumber))} (${cnt}/${g.total})</option>`;
-                  }).join('')}
-                </select>
-              </div>
-              <div class="md:col-span-3">
-                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">N° DIIO (FMA)</label>
-                <input id="quickDiioCode" type="text" placeholder="Ej: 14001008" onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickDiioFromPanel();}"
-                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono font-bold focus:outline-none focus:border-blue-500" />
-              </div>
-              <div class="md:col-span-2">
-                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Color / Seña</label>
-                <input id="quickDiioColor" type="text" placeholder="Ej: Bayo" onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickDiioFromPanel();}"
-                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:border-blue-500" />
-              </div>
-              <div class="md:col-span-2">
-                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Sexo</label>
-                <select id="quickDiioSex" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-semibold">
-                  <option>Hembra</option><option>Novillo</option><option>Toro</option><option>Buey</option>
-                </select>
-              </div>
-              <div class="md:col-span-1">
-                <button onclick="addQuickDiioFromPanel()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">
-                  +
-                </button>
-              </div>
-              <div class="md:col-span-12">
-                <label class="block text-[11px] font-bold uppercase text-sky-400 mb-1">Dirección de Entrega para este Animal (Varero / Local / Tercero)</label>
-                <input id="quickDiioAddress" list="quickDiioAddressList" type="text" oninput="this.dataset.manualOverride='1'" placeholder="Buscar o escribir dirección de entrega..."
-                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:border-sky-500" />
-                <datalist id="quickDiioAddressList"></datalist>
-              </div>
-            </div>
-            <div id="quickDiioHint" class="text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2"></div>
-          </div>
+          
 
           <!-- ANTM Automático -->
           <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
@@ -1533,7 +1696,10 @@
                         <td class="px-4 py-3 text-center font-mono text-xs ${(Number(g.caidos)||0) + (Number(g.mort)||0) > 0 ? 'text-amber-300 font-bold' : 'text-slate-400'}">${Number(g.caidos)||0} / ${Number(g.mort)||0}</td>
                         <td class="px-4 py-3 text-center font-black text-white">${countDiio}</td>
                         <td class="px-4 py-3 text-center font-black text-white">${g.total}</td>
-                        <td class="px-4 py-3 whitespace-nowrap"><span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold ${match ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'}">${statusLabel}</span></td>
+                                                <td class="px-4 py-3 whitespace-nowrap"><span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold ${match ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'}">${statusLabel}</span>
+                          ${g.guideMismatch ? `<div class="mt-1"><span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">⚠ GUÍA ${g.guideQty} / CONTEO ${g.total}</span></div>` : ''}
+                          ${g.duplicateWarning ? `<div class="mt-1"><span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full bg-red-500/20 text-red-300 text-xs font-bold">⚠ GUÍA/FMA DUPLICADO</span></div>` : ''}
+                        </td>
                         <td class="px-4 py-3 whitespace-nowrap">
                           <div class="flex items-center gap-1.5 flex-nowrap">
                             <button onclick="openAddDiioModal('${g.id}')" class="whitespace-nowrap px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer">Cargar DIIO / Color</button>
@@ -1823,9 +1989,7 @@
                   </div>
                   <div class="flex items-center gap-2">
                     <span title="Clave oculta por seguridad" class="font-mono font-black text-slate-500 bg-slate-900 px-2 py-1 rounded border border-slate-700 tracking-widest">••••</span>
-                    <button onclick="requestRevealPin('${o.id}')" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer bg-amber-600/80 hover:bg-amber-500 text-white">
-                      Ver clave
-                    </button>
+                    
                     <button onclick="editingOperatorId = '${o.id}'; openCatalogModal('operators')" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer bg-blue-600/80 hover:bg-blue-500 text-white">
                       Editar
                     </button>
@@ -1846,10 +2010,10 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input id="newOpName" value="${esc(editing?.name || '')}" placeholder="Nombre completo" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
                 <input id="newOpRole" value="${esc(editing?.role || '')}" placeholder="Cargo" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
-                <input id="newOpPin" type="password" value="${esc(editing?.pin || '')}" placeholder="Clave única (oculta)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono" />
+                                <input id="newOpPin" type="password" value="" placeholder="${editing ? 'Nueva clave (vacío = mantener)' : 'Clave única (oculta)'}" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono" />
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-300">
-                ${ALL_MODULES.map(m => {
+                ${ALL_MODULES.filter(m => m.id !== 'root').map(m => {
                   const isChecked = editing ? editing.modules.includes(m.id) : false;
                   return `
                   <label class="flex items-center gap-1.5 bg-slate-950 px-2 py-1.5 rounded-lg border border-slate-800 cursor-pointer">
@@ -1857,6 +2021,9 @@
                   </label>`;
                 }).join('')}
               </div>
+                            <label class="flex items-center gap-2 bg-amber-950/40 px-3 py-2 rounded-lg border border-amber-800 text-xs text-amber-200 cursor-pointer">
+                <input type="checkbox" id="newOpJefe" class="accent-amber-500" ${editing?.isJefe ? 'checked' : ''} /> Jefe de Faena (acceso a todos los módulos, sin contar en el máximo de 2)
+              </label>
               <button onclick="saveOperator()" class="w-full py-2.5 rounded-xl ${editing ? 'bg-blue-600 hover:bg-blue-500' : 'bg-emerald-600 hover:bg-emerald-500'} text-white text-xs font-bold cursor-pointer">
                 ${editing ? 'Guardar Cambios del Operario' : 'Guardar Nuevo Operario'}
               </button>
@@ -1898,86 +2065,36 @@
       }
     }
 
-    function requestRevealPin(operatorId) {
-      const target = state.operators.find(o => o.id === operatorId);
-      if (!target) return;
-      openModal(`
-        <div class="space-y-4">
-          <div class="flex items-start justify-between">
-            <div>
-              <h3 class="text-lg font-black text-amber-400">Autorización Requerida</h3>
-              <p class="text-xs text-slate-400">Para ver la clave de <strong class="text-white">${esc(target.name)}</strong>, ingresa tu clave de Administrativo o ROOT.</p>
-            </div>
-            <button onclick="openCatalogModal('operators')" class="text-slate-400 hover:text-white font-bold text-xl cursor-pointer">&times;</button>
-          </div>
-          <input id="revealAdminPinInput" type="password" placeholder="Clave de Administrativo / ROOT..." onkeydown="if(event.key==='Enter') confirmRevealPin('${target.id}')"
-            class="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-center" />
-          <div class="flex gap-2">
-            <button onclick="openCatalogModal('operators')" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">Cancelar</button>
-            <button onclick="confirmRevealPin('${target.id}')" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">Validar y Mostrar</button>
-          </div>
-        </div>
-      `);
-      setTimeout(() => { const el = document.getElementById('revealAdminPinInput'); if (el) el.focus(); }, 40);
-    }
-
-    function confirmRevealPin(operatorId) {
-      const pin = (document.getElementById('revealAdminPinInput')?.value || '').trim();
-      const target = state.operators.find(o => o.id === operatorId);
-      if (!target) return;
-
-      const isAdminPin = state.operators.some(o => o.active && o.pin === pin && o.modules.includes('admin'));
-      const isRootPin = pin === state.rootPin;
-
-      if (!isAdminPin && !isRootPin) {
-        showToast('Clave no autorizada. Solo Administrativo o ROOT pueden consultar claves.', 'error');
-        return;
-      }
-
-      logAudit('CONSULTA_CLAVE', `Se consultó la clave de ${target.name} (${target.role}).`, true);
-
-      openModal(`
-        <div class="space-y-4 text-center">
-          <div class="flex items-start justify-between text-left">
-            <div>
-              <h3 class="text-lg font-black text-emerald-400">Clave de Acceso — ${esc(target.name)}</h3>
-              <p class="text-xs text-slate-400">${esc(target.role)} · Esta consulta quedó registrada en la Bitácora.</p>
-            </div>
-            <button onclick="openCatalogModal('operators')" class="text-slate-400 hover:text-white font-bold text-xl cursor-pointer">&times;</button>
-          </div>
-          <div class="py-5 px-4 rounded-2xl bg-slate-950 border-2 border-emerald-500/50">
-            <div class="text-xs uppercase font-bold text-slate-400 mb-1">Clave Única</div>
-            <div class="text-3xl font-mono font-black tracking-widest text-white select-all">${esc(target.pin)}</div>
-          </div>
-          <button onclick="openCatalogModal('operators')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">
-            Cerrar y volver a ocultar
-          </button>
-        </div>
-      `);
-    }
-
+    
     function limitOperatorModules(checkbox) {
-      const checked = document.querySelectorAll('.newOpMod:checked');
-      if (checked.length > 2) {
+      const checked = Array.from(document.querySelectorAll('.newOpMod:checked')).filter(cb => cb.value !== 'pizarra');
+      if (checked.length > 2 && !document.getElementById('newOpJefe')?.checked) {
         checkbox.checked = false;
         showToast('Por ética y control, cada operario puede tener máximo 2 funciones.', 'warning');
       }
     }
 
-    function saveOperator() {
+        function saveOperator() {
       const name = document.getElementById('newOpName').value.trim();
       const role = document.getElementById('newOpRole').value.trim() || 'Operario';
       const pin = document.getElementById('newOpPin').value.trim();
       const modules = Array.from(document.querySelectorAll('.newOpMod:checked')).map(cb => cb.value);
-      if (!name || !pin || !modules.length) {
+      const isJefe = document.getElementById('newOpJefe')?.checked || false;
+      if (!name || (!pin && !editingOperatorId) || !modules.length) {
         showToast('Ingresa nombre, clave única y al menos una pestaña.', 'error');
         return;
       }
-      if (modules.length > 2) {
+            const funciones = modules.filter(m => m !== 'pizarra');
+      if (funciones.length > 2 && !isJefe) {
         showToast('Por ética y control, cada operario puede tener máximo 2 funciones.', 'error');
         return;
       }
-      if (state.operators.some(o => o.pin === pin && o.id !== editingOperatorId)) {
+      const pinHash = pin ? hashPin(pin) : null;
+      if (pinHash && pinHash === state.rootPin) {
+        showToast('Esa clave está reservada.', 'error');
+        return;
+      }
+      if (pinHash && state.operators.some(o => o.pin === pinHash && o.id !== editingOperatorId)) {
         showToast('Esa clave ya está en uso por otro operario.', 'error');
         return;
       }
@@ -1986,16 +2103,17 @@
         if (op) {
           op.name = name;
           op.role = role;
-          op.pin = pin;
+          if (pinHash) op.pin = pinHash;
           op.modules = modules;
-          logAudit('OPERARIO_EDITADO', `${name} (${role}) · ${modules.length} pestaña(s)`, true);
+          op.isJefe = isJefe;
+          logAudit('OPERARIO_EDITADO', `${name} (${role}) · ${modules.length} pestaña(s)${pinHash ? ' · clave cambiada' : ''}`, true);
         }
         editingOperatorId = null;
         saveState();
         openCatalogModal('operators');
         showToast('Operario actualizado.', 'success');
       } else {
-        state.operators.push({ id: 'op' + Date.now(), name, role, pin, active: true, modules });
+        state.operators.push({ id: 'op' + Date.now(), name, role, pin: pinHash, active: true, modules, isJefe });
         logAudit('OPERARIO_CREADO', `${name} (${role}) · ${modules.length} pestaña(s)`, true);
         saveState();
         openCatalogModal('operators');
@@ -2060,8 +2178,8 @@
         showToast('Activa la sincronización y configura tu URL /exec (desde ROOT) antes de probar.', 'warning');
         return;
       }
-      logAudit('PRUEBA_SYNC', 'Envío de prueba desde Oficina / Jefe de Faena', true);
-      showToast('Envío de prueba despachado a Google Sheets (revisa pestaña BITACORA).', 'info');
+            const ok = await logAudit('PRUEBA_SYNC', 'Envío de prueba desde Oficina / Jefe de Faena', true);
+      if (ok) showToast('Envío de prueba confirmado por Google Sheets (revisa pestaña BITACORA).', 'success');
       renderActiveModule();
     }
 
@@ -2200,6 +2318,14 @@
               <label class="block text-slate-400 font-bold uppercase mb-1">N° FMA</label>
               <input id="edFma" value="${esc(g.fmaNumber)}" oninput="this.value=formatFmaInput(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono font-semibold" />
             </div>
+                        <div>
+              <label class="block text-slate-400 font-bold uppercase mb-1">Motivo si corriges Guía o FMA</label>
+              <input id="edChangeReason" placeholder="Ej: Portón digitó 1234 y era 1243" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/50 text-white text-sm" />
+            </div>
+                        <div>
+              <label class="block text-slate-400 font-bold uppercase mb-1">Cantidad según guía</label>
+              <input id="edGuideQty" type="number" inputmode="numeric" min="0" value="${g.guideQty || ''}" placeholder="Ej: 10" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono font-semibold" />
+            </div>
             <div>
               <label class="block text-slate-400 font-bold uppercase mb-1">Tipo de Origen</label>
               <select id="edOriginType" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold">
@@ -2234,24 +2360,7 @@
               <input id="edMort" type="text" inputmode="numeric" value="${Number(g.mort) || 0}" oninput="this.value=cleanQtyValue(this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-red-500/50 text-white text-center font-black" />
             </div>
           </div>
-          <div class="grid grid-cols-4 gap-2 text-xs">
-            <div>
-              <label class="block text-pink-300 font-bold mb-1">Hembras</label>
-              <input id="edHembras" type="text" inputmode="numeric" value="${g.hembras}" oninput="this.value=cleanQtyValue(this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-center font-black" />
-            </div>
-            <div>
-              <label class="block text-sky-300 font-bold mb-1">Novillos</label>
-              <input id="edNovillos" type="text" inputmode="numeric" value="${g.novillos}" oninput="this.value=cleanQtyValue(this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-center font-black" />
-            </div>
-            <div>
-              <label class="block text-amber-300 font-bold mb-1">Toros</label>
-              <input id="edToros" type="text" inputmode="numeric" value="${g.toros}" oninput="this.value=cleanQtyValue(this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-center font-black" />
-            </div>
-            <div>
-              <label class="block text-indigo-300 font-bold mb-1">Bueyes</label>
-              <input id="edBueyes" type="text" inputmode="numeric" value="${g.bueyes}" oninput="this.value=cleanQtyValue(this.value)" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-center font-black" />
-            </div>
-          </div>
+          
           <div class="text-xs">
             <label class="block text-slate-400 font-bold uppercase mb-1">Observaciones</label>
             <input id="edObs" value="${esc(g.observations || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
@@ -2264,7 +2373,53 @@
       `);
     }
 
-    function saveEditGateEntry(entryId) {
+        let pendingGateEdit = null;
+
+    function confirmGuideResolution() {
+      const note = (document.getElementById('resolutionNoteInput')?.value || '').trim();
+      if (!note) {
+        showToast('Escribe la observación para limpiar la marca.', 'error');
+        return;
+      }
+      const p = pendingGateEdit;
+      pendingGateEdit = null;
+      if (!p) { closeModal(); return; }
+      p.resolutionNote = note;
+      p.guideMismatch = false;
+      p.finalObservations = [p.observations, note].filter(Boolean).join(' · ');
+      applyEditGateEntry(p.entryId, p);
+    }
+
+    function applyEditGateEntry(entryId, d) {
+      const g = state.gateEntries.find(x => x.id === entryId);
+      if (!g) return;
+      g.clientName = d.clientName;
+      g.lote = d.lote;
+      g.guideNumber = d.guideNumber;
+      g.fmaNumber = d.fmaNumber;
+      g.corralNumber = d.corralNumber;
+      g.originType = d.originType;
+      g.hembras = d.hembras;
+      g.novillos = d.novillos;
+      g.toros = d.toros;
+      g.bueyes = d.bueyes;
+      g.caidos = d.caidos;
+      g.mort = d.mort;
+      g.total = d.total;
+      g.guideQty = d.guideQty;
+      g.guideMismatch = d.guideMismatch;
+      if (d.resolutionNote) g.guideResolution = d.resolutionNote;
+      g.observations = d.finalObservations;
+      g.samplingCandidate = (d.originType === 'Predio' && (d.hembras > 0 || d.toros > 0));
+      const newSummary = `${g.clientName} · Lote:${g.lote || '-'} · ${g.guideNumber}/${g.fmaNumber} · Total ${g.total} (H:${g.hembras}/N:${g.novillos}/T:${g.toros}/B:${g.bueyes} · C:${g.caidos}/M:${g.mort})`;
+      logAudit('EDICION_OFICINA', `Antes: [${d.oldSummary}] → Después: [${newSummary}]${d.resolutionNote ? ' · Resolución descuadre: ' + d.resolutionNote : ''}${d.changeReason ? ' · Motivo cambio Guía/FMA: ' + d.changeReason : ''}`, true);
+      saveState();
+      closeModal();
+      renderActiveModule();
+      showToast('Registro corregido y guardado en Bitácora.', 'success');
+    }
+
+    async function saveEditGateEntry(entryId) {
       const g = state.gateEntries.find(x => x.id === entryId);
       if (!g) return;
       const oldSummary = `${g.clientName} · Lote:${g.lote || '-'} · ${g.guideNumber}/${g.fmaNumber} · Total ${g.total} (H:${g.hembras}/N:${g.novillos}/T:${g.toros}/B:${g.bueyes} · C:${g.caidos||0}/M:${g.mort||0})`;
@@ -2281,38 +2436,65 @@
       const caidos = Number(document.getElementById('edCaidos')?.value) || 0;
       const mort = Number(document.getElementById('edMort')?.value) || 0;
       const total = hembras + novillos + toros + bueyes;
-      const observations = toFormalText(document.getElementById('edObs').value);
+            const observations = toFormalText(document.getElementById('edObs').value);
+      const guideQty = Number(document.getElementById('edGuideQty')?.value) || 0;
+      const changeReason = (document.getElementById('edChangeReason')?.value || '').trim();      
 
       if (!clientName || !guideNumber || !fmaNumber || total <= 0) {
         showToast('Completa Cliente, Guía, FMA y al menos 1 animal.', 'error');
         return;
       }
+            const numbersChanged = onlyNumber(g.guideNumber) !== onlyNumber(guideNumber) || onlyNumber(g.fmaNumber) !== onlyNumber(fmaNumber);
+      if (numbersChanged && !changeReason) {
+        showToast('Cambiaste Guía o FMA: escribe el motivo del cambio.', 'error');
+        return;
+      }
+      const warnings = [];
+      if (onlyNumber(guideNumber) && onlyNumber(guideNumber) === onlyNumber(fmaNumber)) warnings.push('Guía y FMA son el mismo número.');
+      if (state.gateEntries.some(x => x.id !== entryId && onlyNumber(x.guideNumber) === onlyNumber(guideNumber))) warnings.push('Ese número de guía ya existe en otra recepción.');
+      if (warnings.length && !(await showConfirmModal('Revisa antes de guardar', warnings))) return;
 
-      g.clientName = clientName;
-      g.lote = lote;
-      g.guideNumber = guideNumber;
-      g.fmaNumber = fmaNumber;
-      g.corralNumber = corralNumber;
-      g.originType = originType;
-      g.hembras = hembras;
-      g.novillos = novillos;
-      g.toros = toros;
-      g.bueyes = bueyes;
-      g.caidos = caidos;
-      g.mort = mort;
-      g.total = total;
-      g.observations = observations;
-      g.samplingCandidate = (originType === 'Predio' && (hembras > 0 || toros > 0));
+      let guideMismatch = guideQty > 0 && guideQty !== total;
+      let finalObservations = observations;
+      let resolutionNote = '';
 
-      const newSummary = `${g.clientName} · Lote:${g.lote || '-'} · ${g.guideNumber}/${g.fmaNumber} · Total ${g.total} (H:${g.hembras}/N:${g.novillos}/T:${g.toros}/B:${g.bueyes} · C:${g.caidos}/M:${g.mort})`;
-      logAudit('EDICION_OFICINA', `Antes: [${oldSummary}] → Después: [${newSummary}]`, true);
-      saveState();
-      closeModal();
-      renderActiveModule();
-      showToast('Registro corregido y guardado en Bitácora.', 'success');
+      if (guideQty > total) {
+        guideMismatch = true;
+        showToast(`⚠ FALTAN ${guideQty - total} animal(es) según guía. La marca se mantiene hasta que cuadre para arriba.`, 'error');
+      } else if (g.guideMismatch && guideQty > 0 && guideQty <= total) {
+        const animalAparecio = (Number(g.guideQty) || 0) > g.total && total >= guideQty;
+        if (animalAparecio) {
+          guideMismatch = false;
+          resolutionNote = `Animal faltante ingresado: conteo subió a ${total} y cuadró con guía ${guideQty}.`;
+                } else {
+          pendingGateEdit = { entryId, oldSummary, clientName, lote, guideNumber, fmaNumber, corralNumber, originType, hembras, novillos, toros, bueyes, caidos, mort, total, guideQty, observations, finalObservations, guideMismatch, resolutionNote, changeReason };
+          openModal(`
+            <div class="space-y-4">
+              <div>
+                <h3 class="text-lg font-black text-amber-300">⚠ Descuadre de guía</h3>
+                                <p class="text-xs text-slate-400 mt-1">${total === guideQty ? `El conteo se corrigió de <b class="text-white">${g.total}</b> a <b class="text-white">${total}</b> y ahora cuadra con la guía (${guideQty}). Escribe por qué se corrigió.` : `Llegaron <b class="text-white">${total}</b> y la guía dice <b class="text-white">${guideQty}</b>. Para limpiar la marca, escribe qué pasó.`} Queda en observaciones y en Bitácora.</p>
+              </div>
+              <textarea id="resolutionNoteInput" rows="3" placeholder="Ej: Guía mal emitida, se corrigió con el cliente" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/50 text-white text-sm"></textarea>
+              <div class="flex gap-2">
+                <button onclick="pendingGateEdit = null; closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold cursor-pointer">Cancelar</button>
+                <button onclick="confirmGuideResolution()" class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold cursor-pointer">Limpiar marca</button>
+              </div>
+            </div>
+          `);
+          setTimeout(() => document.getElementById('resolutionNoteInput')?.focus(), 50);
+          return;
+        }
+        finalObservations = [observations, resolutionNote].filter(Boolean).join(' · ');
+      }
+
+            applyEditGateEntry(entryId, { entryId, oldSummary, clientName, lote, guideNumber, fmaNumber, corralNumber, originType, hembras, novillos, toros, bueyes, caidos, mort, total, guideQty, observations, finalObservations, guideMismatch, resolutionNote, changeReason });
     }
 
     async function exportAntmAndSag() {
+      if (!currentUser || (!currentUser.isRoot && !currentUser.isJefe)) {
+        showToast('Solo el Jefe de Faena o ROOT pueden exportar. El Jefe debe revisar los datos antes.', 'warning');
+        return;
+      }
       const today = getTodayISO();
       const ordered = [...state.gateEntries].sort((a, b) => a.orderPriority - b.orderPriority);
 
@@ -3249,8 +3431,8 @@
      * PIZARRITA DIGITAL (CON AUTO-AVANCE AL LIBERAR PESAJE DE 2ª MEDIA CANAL)
      *************************************************************************/
     function movePizarraOffset(delta) {
-      if (!currentUser || (!currentUser.isRoot && !currentUser.modules.includes('admin'))) {
-        showToast('Solo Oficina/Administrativo o ROOT pueden mover la pizarra manualmente.', 'warning');
+      if (!currentUser || (!currentUser.isRoot && !currentUser.isJefe)) {
+        showToast('Solo el Jefe de Faena o ROOT pueden mover la pizarra manualmente.', 'warning');
         return;
       }
       if (delta === 0) {
@@ -3282,7 +3464,7 @@
       const prev = currentIdx > 0 ? blocks[currentIdx - 1] : null;
       const current = blocks[currentIdx] || null;
       const next = currentIdx < maxIdx ? blocks[currentIdx + 1] : null;
-      const canControlPizarra = !!(currentUser && (currentUser.isRoot || currentUser.modules.includes('admin')));
+      const canControlPizarra = !!(currentUser && (currentUser.isRoot || currentUser.isJefe));
 
       container.innerHTML = `
         <div class="space-y-6">
@@ -3665,7 +3847,7 @@
 
       const stoppedMin = truck.stoppedSince ? Math.floor((Date.now() - truck.stoppedSince) / 60000) : 0;
       const isExcessiveStop = truck.stoppedSince && stoppedMin >= (truck.stopThresholdMin || 20);
-      const canSeeTracker = state.rootUnlocked || state.transportAdminUnlocked || currentUser.modules.includes('admin');
+      const canSeeTracker = state.rootUnlocked || state.transportAdminUnlocked || currentUser.isJefe;
 
       container.innerHTML = `
         <div class="space-y-6">
@@ -3926,10 +4108,11 @@
       `);
     }
 
-    function confirmTransportAdminPin() {
+        function confirmTransportAdminPin() {
       const pin = (document.getElementById('trAdminPin')?.value || '').trim();
-      const validOp = state.operators.some(o => o.pin === pin && o.modules.includes('admin'));
-      if (pin === state.rootPin || validOp) {
+      const pinHash = hashPin(pin);
+      const validOp = state.operators.some(o => o.pin === pinHash && o.modules.includes('admin'));
+      if (pinHash === state.rootPin || validOp) {
         state.transportAdminUnlocked = true;
         closeModal();
         renderActiveModule();
@@ -4208,6 +4391,35 @@
       container.innerHTML = `<div class="space-y-4"><h2 class="text-2xl font-black text-white">Rutas de Despacho (Google Maps)</h2><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${sorted.map((cl,i)=>{const url=`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(PLANT_ORIGIN_ADDRESS)}&destination=${encodeURIComponent((cl.address||cl.name)+', Chile')}`;return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2"><div class="font-black text-white">${i+1}° ${esc(cl.name)}</div><div class="text-xs text-slate-400">${esc(cl.address||'')} · ${cl.distanceKm||0} km</div><a href="${url}" target="_blank" class="inline-block px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Abrir Maps</a></div>`;}).join('')}</div></div>`;
     }
 
+    function changeRootPin() {
+      if (!currentUser?.isRoot) return;
+      const current = document.getElementById('rootPinCurrent').value.trim();
+      const next = document.getElementById('rootPinNew').value.trim();
+      const confirm = document.getElementById('rootPinConfirm').value.trim();
+      if (hashPin(current) !== state.rootPin) {
+        showToast('La clave root actual no es correcta.', 'error');
+        return;
+      }
+      if (next.length < 10) {
+        showToast('La nueva clave root debe tener al menos 10 caracteres.', 'error');
+        return;
+      }
+      if (next !== confirm) {
+        showToast('La confirmación no coincide.', 'error');
+        return;
+      }
+      const nextHash = hashPin(next);
+      if (state.operators.some(o => o.pin === nextHash)) {
+        showToast('Esa clave ya la usa un operario.', 'error');
+        return;
+      }
+      state.rootPin = nextHash;
+      saveState();
+      logAudit('ROOT_CLAVE_CAMBIADA', 'Se cambió la clave ROOT desde el Panel ROOT.', true);
+      renderActiveModule();
+      showToast('Clave ROOT actualizada. Guárdala en un lugar seguro.', 'success');
+    }
+
     /*************************************************************************
      * PANEL ROOT (EXCLUSIVO SUPERUSUARIO)
      *************************************************************************/
@@ -4239,6 +4451,13 @@
             </div>
           </div>
 
+                    ${state.syncConfig.token === 'CAMBIA-ESTA-CLAVE-2026' ? `
+            <div class="bg-red-950/60 border-2 border-red-500 rounded-2xl px-5 py-4 text-sm text-red-200">
+              <strong class="text-red-300">⚠ Token por defecto activo.</strong>
+              La sincronización usa la clave que viene en el código. Al migrar al matadero: nueva implementación de Apps Script, token nuevo y actualizar la URL aquí.
+            </div>
+          ` : ''}
+
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
               <div class="text-xs font-black uppercase text-emerald-400">Modo de Operación</div>
@@ -4247,6 +4466,15 @@
                 class="w-full py-3 rounded-xl text-xs font-black border transition cursor-pointer ${isDemo ? 'bg-amber-500/15 border-amber-500/50 text-amber-300 hover:bg-amber-500/25' : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25'}">
                 ${isDemo ? 'Modo Demo Activo — Cambiar a Modo Producción' : 'Modo Producción Activo — Cambiar a Modo Demo'}
               </button>
+            </div>
+
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+              <div class="text-xs font-black uppercase text-red-400">Clave ROOT</div>
+              <p class="text-xs text-slate-400">Mínimo 10 caracteres. Si la pierdes, no hay recuperación: habría que reiniciar los datos.</p>
+              <input id="rootPinCurrent" type="password" placeholder="Clave root actual" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono" />
+              <input id="rootPinNew" type="password" placeholder="Nueva clave root" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono" />
+              <input id="rootPinConfirm" type="password" placeholder="Repite la nueva clave" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono" />
+              <button onclick="changeRootPin()" class="w-full py-3 rounded-xl bg-red-600/80 hover:bg-red-500 text-white text-xs font-black cursor-pointer">Cambiar Clave ROOT</button>
             </div>
 
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
@@ -4263,28 +4491,49 @@
             </div>
           </div>
 
-          <div class="bg-slate-900 border-2 border-amber-500/60 rounded-2xl p-5 space-y-4">
-            <h3 class="text-base font-black text-white">Configuración Google Sheets (Web App URL &amp; Token)</h3>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                   <!-- PANEL CONEXIÓN GOOGLE SHEETS (solo ROOT) -->
+          <div class="bg-slate-900 border-2 border-amber-500/60 rounded-2xl p-5 space-y-4 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <label class="block text-[11px] font-bold uppercase text-amber-400 mb-1">Web App URL (/exec)</label>
-                <input id="cfgWebAppUrl" type="url" value="${esc(state.syncConfig.webAppUrl)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/50 text-white text-xs font-mono" />
+                <h3 class="text-base font-black text-white">Conexión Google Sheets (BD_MATADERO_YUMBEL_2026)</h3>
+                <p class="text-xs text-slate-400">Edita y guarda la Web App URL y el Token Secreto. Solo visible en ROOT.</p>
               </div>
-              <div>
-                <label class="block text-[11px] font-bold uppercase text-amber-400 mb-1">Token Secreto</label>
-                <input id="cfgToken" type="text" value="${esc(state.syncConfig.token)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/50 text-white text-xs font-mono" />
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-3">
               <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-950 px-3 py-2 rounded-xl border border-slate-700">
                 <input id="cfgSyncEnabled" type="checkbox" ${state.syncConfig.enabled ? 'checked' : ''} class="w-4 h-4 accent-emerald-500" />
                 <span class="text-xs font-bold text-white">Sincronización en vivo</span>
               </label>
-              <button onclick="saveSyncConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Guardar Configuración</button>
-              <button onclick="testSyncPing()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer">Probar Envío</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-amber-400 mb-1">Web App URL (Apps Script) — Solo ROOT</label>
+                <input id="cfgWebAppUrl" type="url" value="${esc(state.syncConfig.webAppUrl)}" placeholder="Pega aquí tu URL de Apps Script terminada en /exec"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/50 text-white text-xs font-mono focus:outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-amber-400 mb-1">Token Secreto — Solo ROOT</label>
+                <input id="cfgToken" type="password" value="${esc(state.syncConfig.token)}" placeholder="Pega aquí tu token secreto"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/50 text-white text-xs font-mono focus:outline-none focus:border-amber-400" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button onclick="saveSyncConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+                Guardar Configuración
+              </button>
+              <button onclick="syncClientsFromSheets(false)" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold cursor-pointer">
+                Cargar Clientes / Marcas (Sheets)
+              </button>
+              <button onclick="testSyncPing()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer">
+                Probar Envío (Bitácora)
+              </button>
+              <button onclick="retrySyncQueue()" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-xs font-bold cursor-pointer">
+                Reintentar Cola (${state.syncQueue.length})
+              </button>
+              <span class="text-[11px] text-slate-400 ml-auto">Última sinc.: ${esc(state.syncConfig.lastSyncAt || 'Sin envíos')}</span>
             </div>
           </div>
-        </div>
+                  </div>
       `;
     }
 
